@@ -44,7 +44,9 @@ function clientConfig(connectionString) {
     parsed.searchParams.delete("ssl");
     cleaned = parsed.toString();
   } catch {
-    useSsl = false;
+    // Unparseable URLs still need TLS on the hosted platform.
+    useSsl = !/localhost|127\.0\.0\.1/i.test(connectionString);
+    cleaned = connectionString;
   }
   return {
     connectionString: cleaned,

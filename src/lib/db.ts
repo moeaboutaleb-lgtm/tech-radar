@@ -5,11 +5,12 @@ import pg from "pg";
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 let pool: pg.Pool | undefined;
 let local: Promise<PGlite> | undefined;
+let migrated: Promise<void> | undefined;
 
 /**
  * Hosted Postgres URLs often include sslmode=require. In pg 8.x that mode is
  * treated as verify-full and rejects the platform cert. Strip sslmode and set
- * TLS explicitly so runtime queries match migrate behavior.
+ * TLS explicitly so runtime queries work on publish.
  */
 function poolConfig(connectionString: string): pg.PoolConfig {
   let useSsl = false;
@@ -36,7 +37,9 @@ function poolConfig(connectionString: string): pg.PoolConfig {
     parsed.searchParams.delete("ssl");
     cleaned = parsed.toString();
   } catch {
-    useSsl = false;
+    // Unparseable URLs still need TLS on the hosted platform.
+    useSsl = !/localhost|127\.0\.0\.1/i.test(connectionString);
+    cleaned = connectionString;
   }
   return {
     connectionString: cleaned,
@@ -45,12 +48,70 @@ function poolConfig(connectionString: string): pg.PoolConfig {
   };
 }
 
+async function migratePostgres(db: pg.Pool): Promise<void> {
+  const files = (await readdir("migrations").catch(() => []))
+    .filter((f) => f.endsWith(".sql"))
+    .sort();
+  if (files.length === 0) return;
+
+  const client = await db.connect();
+  let locked = false;
+  try {
+    await client.query("set lock_timeout = '60s'");
+    try {
+      await client.query("select pg_advisory_lock(7272741)");
+      locked = true;
+    } catch {
+      // Transaction poolers may refuse session advisory locks; continue.
+    }
+    await client.query(
+      "create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())",
+    );
+    const done = new Set(
+      (await client.query("select name from schema_migrations")).rows.map(
+        (r: { name: string }) => r.name,
+      ),
+    );
+    for (const file of files.filter((f) => !done.has(f))) {
+      await client.query("begin");
+      try {
+        await client.query(await readFile(`migrations/${file}`, "utf8"));
+        await client.query("insert into schema_migrations (name) values ($1)", [
+          file,
+        ]);
+        await client.query("commit");
+      } catch (error) {
+        await client.query("rollback");
+        throw error;
+      }
+    }
+  } finally {
+    if (locked) {
+      try {
+        await client.query("select pg_advisory_unlock(7272741)");
+      } catch {
+        // ignore unlock failures
+      }
+    }
+    client.release();
+  }
+}
+
+function ensureMigrated(db: pg.Pool): Promise<void> {
+  migrated ??= migratePostgres(db).catch((error: unknown) => {
+    migrated = undefined;
+    throw error;
+  });
+  return migrated;
+}
+
 export async function sql<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
   if (databaseUrl !== "") {
     pool ??= new pg.Pool(poolConfig(databaseUrl));
+    await ensureMigrated(pool);
     return (await pool.query(text, params)).rows as T[];
   }
   local ??= startLocal().catch((error: unknown) => {
