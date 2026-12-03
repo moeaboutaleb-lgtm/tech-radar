@@ -27,20 +27,12 @@ export function RefreshButton() {
   }
 
   return (
-    <div className="flex flex-col items-start gap-2 sm:items-end">
-      <button
-        type="button"
-        onClick={onRefresh}
-        disabled={pending}
-        className="btn-signal inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm"
-      >
-        <span
-          className={`inline-block h-2 w-2 rounded-full bg-[#081018] ${pending ? "animate-pulse" : ""}`}
-          aria-hidden
-        />
+    <div className="refresh">
+      <button type="button" onClick={onRefresh} disabled={pending} className="btn-signal">
+        <span className={pending ? "dot pulse" : "dot"} aria-hidden />
         {pending ? "Refreshing…" : "Refresh"}
       </button>
-      {error ? <p className="text-xs text-[var(--danger)]">{error}</p> : null}
+      {error ? <p className="danger">{error}</p> : null}
     </div>
   );
 }

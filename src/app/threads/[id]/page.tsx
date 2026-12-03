@@ -27,10 +27,10 @@ export default async function ThreadPage({ params, searchParams }: PageProps) {
 
   if (!feed) {
     return (
-      <main className="relative z-10 mx-auto max-w-3xl px-5 py-20">
+      <main className="shell narrow">
         <BrandMark />
-        <h1 className="font-display mt-6 text-4xl">Thread not found</h1>
-        <Link href="/" className="mt-6 inline-block text-[var(--teal)]">
+        <h1 className="missing-title">Thread not found</h1>
+        <Link href="/" className="link-teal">
           Back to Tech Radar
         </Link>
       </main>
@@ -40,38 +40,32 @@ export default async function ThreadPage({ params, searchParams }: PageProps) {
   const { thread, items, refresh } = feed;
 
   return (
-    <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-5 pb-20 pt-8 sm:px-8">
-      <header className="rise mb-8 flex flex-wrap items-end justify-between gap-6 border-b border-[var(--line)] pb-6">
+    <main className="shell shell-tight">
+      <header className="thread-head rise">
         <div>
           <Link href="/" className="inline-block">
             <BrandMark />
           </Link>
-          <h1 className="font-display mt-4 text-4xl tracking-tight sm:text-5xl">
-            {thread.name}
-          </h1>
-          <p className="mt-3 max-w-2xl text-[var(--fog)]">
+          <h1 className="thread-title">{thread.name}</h1>
+          <p className="summary">
             Hybrid keyword + semantic match across news, blogs, YouTube, and
             LinkedIn. Vendor changelogs are excluded or heavily downranked.
             Soft Top cap ~{mode === "top" ? "40" : "off"}.
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="chips">
             {thread.tags.map((tag) => (
-              <span key={tag} className="chip-signal rounded-md px-2.5 py-1 text-xs">
+              <span key={tag} className="chip-signal">
                 {tag}
               </span>
             ))}
           </div>
         </div>
-        <div className="flex flex-col items-stretch gap-3 sm:items-end">
-          <Suspense
-            fallback={
-              <div className="h-10 w-36 rounded-xl border border-[var(--line)]" />
-            }
-          >
+        <div className="stack">
+          <Suspense fallback={<div className="skeleton" />}>
             <ModeToggle threadId={thread.id} />
           </Suspense>
           <RefreshButton />
-          <p className="max-w-xs text-right text-[11px] leading-relaxed text-[var(--fog)]">
+          <p className="fine">
             Cached for fast open · last refresh{" "}
             {new Date(refresh.last_refreshed_at).toLocaleString("en-US", {
               timeZone: "America/Los_Angeles",
@@ -85,18 +79,18 @@ export default async function ThreadPage({ params, searchParams }: PageProps) {
         </div>
       </header>
 
-      <div className="mb-6">
+      <div className="banner-wrap">
         <SampleBanner refresh={refresh} />
       </div>
 
-      <section className="grid gap-5 md:grid-cols-2">
+      <section className="card-grid">
         {items.map((item, index) => (
           <FeedCard key={item.id} item={item} index={index} />
         ))}
       </section>
 
       {items.length === 0 ? (
-        <p className="mt-10 text-[var(--fog)]">
+        <p className="empty">
           No articles in the 30-day window yet. Hit Refresh to ingest feeds.
         </p>
       ) : null}

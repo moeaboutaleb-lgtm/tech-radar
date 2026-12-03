@@ -24,11 +24,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${syne.variable} ${figtree.variable} h-full antialiased`}
-    >
-      <body className="relative min-h-full flex flex-col">{children}</body>
+    <html lang="en" className={`${syne.variable} ${figtree.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

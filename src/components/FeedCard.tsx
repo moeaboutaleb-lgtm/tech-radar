@@ -10,7 +10,6 @@ function relativeTime(iso: string): string {
 }
 
 function fallbackThumb(seed: string): string {
-  // Deterministic Unsplash-style fallback so every card stays image-forward.
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
   const ids = [
@@ -43,48 +42,33 @@ export function FeedCard({
       href={item.url}
       target="_blank"
       rel="noopener noreferrer"
-      className={`feed-card rise ${delayClass} group relative block overflow-hidden rounded-2xl border border-[var(--line)] bg-[rgba(7,22,30,0.78)]`}
+      className={`card feed-card rise ${delayClass}`}
     >
-      <div className="relative aspect-[16/10] overflow-hidden bg-[var(--ink-2)]">
+      <div className="card-media">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={image}
           alt=""
-          className="feed-thumb h-full w-full object-cover"
+          className="feed-thumb"
           loading={index < 4 ? "eager" : "lazy"}
         />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[rgba(4,14,20,0.92)] via-[rgba(4,14,20,0.25)] to-transparent" />
-        <div className="absolute left-3 top-3 flex flex-wrap gap-2">
-          <span className="chip rounded-md px-2 py-1 text-[11px] uppercase tracking-[0.14em]">
-            {item.source_kind}
-          </span>
-          <span className="chip rounded-md px-2 py-1 text-[11px] tracking-wide">
-            {item.source_name}
-          </span>
+        <div className="card-shade" />
+        <div className="card-chips">
+          <span className="chip chip-upper">{item.source_kind}</span>
+          <span className="chip">{item.source_name}</span>
         </div>
         {item.source_kind === "youtube" ? (
-          <div
-            className="pointer-events-none absolute inset-0 flex items-center justify-center"
-            aria-hidden
-          >
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[rgba(4,14,20,0.72)] text-[var(--signal)] ring-1 ring-[rgba(214,255,75,0.45)] backdrop-blur-sm transition group-hover:scale-105">
-              ▶
-            </span>
+          <div className="play" aria-hidden>
+            <span>▶</span>
           </div>
         ) : null}
-        <div className="absolute bottom-3 left-3 right-3">
-          <h3 className="font-display text-[1.35rem] leading-tight tracking-tight text-[var(--paper)] sm:text-[1.55rem]">
-            {item.title}
-          </h3>
-        </div>
+        <h3 className="card-title">{item.title}</h3>
       </div>
 
-      <div className="space-y-3 px-4 py-4 sm:px-5 sm:py-5">
-        <p className="line-clamp-2 text-[0.95rem] leading-relaxed text-[var(--fog)]">
-          {item.summary}
-        </p>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--fog)]">
-          <span className="text-[var(--teal)]">{relativeTime(item.published_at)}</span>
+      <div className="card-body">
+        <p className="clamp-2">{item.summary}</p>
+        <div className="meta">
+          <span className="teal">{relativeTime(item.published_at)}</span>
           <span aria-hidden>·</span>
           <span>fit {(item.fit_score * 100).toFixed(0)}%</span>
           {item.engagement_score != null ? (
@@ -94,7 +78,7 @@ export function FeedCard({
             </>
           ) : null}
           {item.matched_tags.slice(0, 3).map((tag) => (
-            <span key={tag} className="chip-signal rounded-md px-2 py-0.5">
+            <span key={tag} className="chip-signal">
               {tag}
             </span>
           ))}
