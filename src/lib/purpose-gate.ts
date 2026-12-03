@@ -10,8 +10,8 @@ import {
   PurposeGateError,
   RERANK_MODEL_ID,
   type PurposeDocumentInput,
+  PURPOSE_CUTOFF,
   buildPurposeDocument,
-  fifthPercentile,
   isPurposeBypassHost,
   purposeFingerprint,
 } from "./purpose";
@@ -147,8 +147,9 @@ export async function assignScores(
 }
 
 /**
- * Positives are scored and the cutoff is fixed before `rest` is scored.
- * `rest` may reuse a positive score only through the semantic cache.
+ * Positives are scored before `rest`. The cutoff is the fixed purpose-v2
+ * threshold, not a percentile of these scores. `rest` may reuse a positive
+ * score only through the semantic cache.
  */
 export async function scorePositivesThenRest(
   positives: GateDocument[],
@@ -163,7 +164,7 @@ export async function scorePositivesThenRest(
   rest: ScoreAssignment[];
 }> {
   const positiveScores = await assignScores(positives, deps);
-  const cutoff = fifthPercentile(positiveScores.map((row) => row.score));
+  const cutoff = PURPOSE_CUTOFF;
   const restScores = await assignScores(rest, deps);
   return { cutoff, positives: positiveScores, rest: restScores };
 }

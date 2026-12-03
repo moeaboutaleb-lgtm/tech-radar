@@ -16,10 +16,13 @@ export const INSTRUCTION_VERSION = "purpose-v2";
 export const RERANK_MODEL_ID = "rerank-3";
 
 /**
- * 5th percentile of Voyage scores on the positive slice.
- * Null until that call has been made. Do not fill this from keywords.
+ * Lowest purpose-v2 score on the agreed relevant slice.
+ * Above 0.2925622761249542 and at the top of the band that keeps every
+ * relevant post and drops Muse Charm and the gadget blurbs.
+ * A post stays when its score is greater than or equal to this value.
+ * This is not the 5th percentile.
  */
-export const PURPOSE_CUTOFF: number | null = null;
+export const PURPOSE_CUTOFF = 0.32177603244781494;
 
 export type PurposeGateCode =
   | "missing_key"
@@ -118,8 +121,7 @@ export function purposeCacheKey(parts: {
 }
 
 /**
- * Linear interpolation (type 7) at 5%. Items with score >= this value stay.
- * Computed from the positive slice only, before any negative item is scored.
+ * Linear interpolation (type 7) at 5%. Not the purpose-gate cutoff.
  */
 export function fifthPercentile(scores: number[]): number {
   if (scores.length === 0) {

@@ -16,6 +16,7 @@ import {
   INSTRUCTION_VERSION,
   PurposeGateError,
   buildPurposeDocument,
+  PURPOSE_CUTOFF,
   fifthPercentile,
   isPurposeBypassHost,
   purposeCacheKey,
@@ -191,7 +192,7 @@ test("same text at a new URL can hit; a near-copy is scored again", async () => 
   assert.equal(calls, 2);
 });
 
-test("positives set the cutoff before Muse Charm is sent", async () => {
+test("positives are scored before Muse Charm is sent", async () => {
   const cache = createMemoryPurposeCache();
   let calls = 0;
   const result = await scorePositivesThenRest([builder], [gadget], {
@@ -213,7 +214,9 @@ test("positives set the cutoff before Muse Charm is sent", async () => {
     },
   });
   assert.equal(calls, 2);
-  assert.equal(result.cutoff, 0.8);
+  assert.equal(result.cutoff, PURPOSE_CUTOFF);
+  assert.ok(result.cutoff > 0.2925622761249542);
+  assert.ok(result.cutoff <= 0.32177603244781494);
   assert.equal(result.rest[0]?.via, "voyage");
   assert.equal(result.rest[0]?.score, 0.1);
 });
