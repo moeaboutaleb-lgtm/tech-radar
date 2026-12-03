@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
-import { Figtree, Syne } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const syne = Syne({
+const syne = localFont({
+  src: "../fonts/Syne-latin.woff2",
   variable: "--font-syne",
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: "500 800",
+  display: "swap",
 });
 
-const figtree = Figtree({
+const figtree = localFont({
+  src: "../fonts/Figtree-latin.woff2",
   variable: "--font-figtree",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: "400 700",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
