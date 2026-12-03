@@ -1,20 +1,5 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 import "./globals.css";
-
-const syne = localFont({
-  src: "../fonts/Syne-latin.woff2",
-  variable: "--font-syne",
-  weight: "500 800",
-  display: "swap",
-});
-
-const figtree = localFont({
-  src: "../fonts/Figtree-latin.woff2",
-  variable: "--font-figtree",
-  weight: "400 700",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Tech Radar — news threads",
@@ -24,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${syne.variable} ${figtree.variable}`}>
+    <html lang="en">
       <body>{children}</body>
     </html>
   );

@@ -1,3 +1,19 @@
+@font-face {
+  font-family: "Syne";
+  src: url("../fonts/Syne-latin.woff2") format("woff2");
+  font-weight: 500 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Figtree";
+  src: url("../fonts/Figtree-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --ink: #07131a;
   --ink-2: #0c1f2a;
@@ -10,8 +26,8 @@
   --amber: #ffb45a;
   --danger: #ff6b6b;
   --shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-  --font-display: var(--font-syne), ui-sans-serif, system-ui, sans-serif;
-  --font-body: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Syne", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Figtree", ui-sans-serif, system-ui, sans-serif;
 }
 
 * {
