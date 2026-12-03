@@ -1,10 +1,26 @@
 import { readdir, readFile } from "node:fs/promises";
-import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
+
+type LocalDb = {
+  exec(query: string): Promise<unknown>;
+  query<T>(query: string, params?: unknown[]): Promise<{ rows: T[] }>;
+};
+
+// Loaded only when DATABASE_URL is unset. A static import is evaluated while
+// `next build` collects page data, and a failure there exits the build.
+async function openLocalDb(): Promise<LocalDb> {
+  const specifier = "@electric-sql/pglite";
+  const { PGlite } = (await import(
+    /* webpackIgnore: true */
+    /* turbopackIgnore: true */
+    specifier
+  )) as typeof import("@electric-sql/pglite");
+  return new PGlite();
+}
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 let pool: pg.Pool | undefined;
-let local: Promise<PGlite> | undefined;
+let local: Promise<LocalDb> | undefined;
 let migrated: Promise<void> | undefined;
 
 /**
@@ -121,8 +137,8 @@ export async function sql<T = Record<string, unknown>>(
   return (await (await local).query<T>(text, params)).rows;
 }
 
-async function startLocal(): Promise<PGlite> {
-  const db = new PGlite();
+async function startLocal(): Promise<LocalDb> {
+  const db = await openLocalDb();
   const files = (await readdir("migrations").catch(() => []))
     .filter((f) => f.endsWith(".sql"))
     .sort();
