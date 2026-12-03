@@ -1,0 +1,97 @@
+{
+  "instructionVersion": "purpose-v1",
+  "modelId": "rerank-3",
+  "queryStartsWithInstruction": true,
+  "keywordFilter": false,
+  "semanticCache": {
+    "hitRule": "Exact fingerprint of normalized URL, title, summary, source name, and host, keyed with the instruction version, rerank model, and cache space. Otherwise cosine of character 5-gram vectors of the rerank document, in that same key. A semantic hit is cosine >= 0.999. Below that the cache misses and the reranker scores the document again.",
+    "semanticMatchMin": 0.999,
+    "cacheSpace": "c5-512-v1",
+    "crossMax": {
+      "cosine": 0.598,
+      "hit": false,
+      "fromId": "0abf783b5193d7b4",
+      "fromTitle": "Consumer Appetite for Personal AI Goes Mainstream",
+      "fromSubset": "G",
+      "toId": "9e671106f2e9921c",
+      "toTitle": "TiDAR: Think in Diffusion, Talk in Autoregression (Paper Analysis)",
+      "toSubset": "R_approach"
+    },
+    "reverseMax": {
+      "cosine": 0.598,
+      "hit": false,
+      "fromId": "9e671106f2e9921c",
+      "fromTitle": "TiDAR: Think in Diffusion, Talk in Autoregression (Paper Analysis)",
+      "fromSubset": "R_approach",
+      "toId": "0abf783b5193d7b4",
+      "toTitle": "Consumer Appetite for Personal AI Goes Mainstream",
+      "toSubset": "G"
+    },
+    "sales": [
+      {
+        "cosine": 0.454,
+        "hit": false,
+        "fromId": "7a37ca9c535ae11c",
+        "fromTitle": "Plaud One review: AI earbuds (almost) done right",
+        "fromSubset": "G",
+        "toId": "d79182c9c78ba2f6",
+        "toTitle": "Titans: Learning to Memorize at Test Time (Paper Analysis)",
+        "toSubset": "R_approach"
+      },
+      {
+        "cosine": 0.5824,
+        "hit": false,
+        "fromId": "c3079baa07ae12d8",
+        "fromTitle": "Review: The Asus ProArt P16 offers a glimpse of a future powered by local AI",
+        "fromSubset": "G",
+        "toId": "cebd957d6ff409ea",
+        "toTitle": "StratEdit: Curing Overthinking via 0.3% Weight Edits Without RL",
+        "toSubset": "R_easy"
+      },
+      {
+        "cosine": 0.5686,
+        "hit": false,
+        "fromId": "b5b2890766e5da55",
+        "fromTitle": "I let Apple’s always-listening AI summarize my life for two weeks",
+        "fromSubset": "G",
+        "toId": "d79182c9c78ba2f6",
+        "toTitle": "Titans: Learning to Memorize at Test Time (Paper Analysis)",
+        "toSubset": "R_approach"
+      },
+      {
+        "cosine": 0.598,
+        "hit": false,
+        "fromId": "0abf783b5193d7b4",
+        "fromTitle": "Consumer Appetite for Personal AI Goes Mainstream",
+        "fromSubset": "G",
+        "toId": "9e671106f2e9921c",
+        "toTitle": "TiDAR: Think in Diffusion, Talk in Autoregression (Paper Analysis)",
+        "toSubset": "R_approach"
+      },
+      {
+        "cosine": 0.5338,
+        "hit": false,
+        "fromId": "H",
+        "fromTitle": "Muse Charm launches this week, and it’s going on sale today",
+        "fromSubset": "H",
+        "toId": "befe4f91e2bfd36f",
+        "toTitle": "Integrating SGLang into Spyre in Under a Week with AI",
+        "toSubset": "R_approach"
+      }
+    ],
+    "graftMax": 0.9927649425199413,
+    "dropTokenMax": 0.9632480655001964,
+    "oneCharMax": 0.9981942316400203,
+    "identical": 0.999999999999996,
+    "cacheKeepsSale": false,
+    "cacheDropsRelevant": false,
+    "nearCopyWouldHit": false
+  },
+  "voyage": {
+    "called": false,
+    "modelId": "rerank-3",
+    "cutoff": null,
+    "museDropsWithoutDroppingRelevant": null,
+    "note": "VOYAGE_API_KEY unset. No rerank score was invented. Fail closed drops live items with no score, including builder posts and Muse Charm, so this is not a separated slice."
+  }
+}

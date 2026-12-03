@@ -1,0 +1,522 @@
+[
+  {
+    "id": "dfb0c8a1212bad52",
+    "url": "https://pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+    "title": "Automatic Differentiation with torch.autograd #",
+    "summary": "Note Go to the end to download the full example code. Learn the Basics || Quickstart || Tensors || Datasets & DataLoaders || Transforms || Build Model || Autograd || Optimization || Save & Load Model Automatic Differentiation with torch.autograd # Created On: Feb 10, 2021 | Last Updated: Jan 16, 2024 | Last Verified: Nov 05, 2024 When training neural networks, the most frequently used algorithm is back propagation . In this algorithm, parameters (model weights) are adjusted according to the grad",
+    "subset": "R_easy",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "1cf0f8290dd8046f",
+    "url": "https://pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html",
+    "title": "Build the Neural Network #",
+    "summary": "Note Go to the end to download the full example code. Learn the Basics || Quickstart || Tensors || Datasets & DataLoaders || Transforms || Build Model || Autograd || Optimization || Save & Load Model Build the Neural Network # Created On: Feb 09, 2021 | Last Updated: Aug 25, 2026 | Last Verified: Not Verified Neural networks comprise of layers/modules that perform operations on data. The torch.nn namespace provides all the building blocks you need to build your own neural network. Every module i",
+    "subset": "R_easy",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "d54cc489ff4d3ca0",
+    "url": "https://pytorch.org/tutorials/beginner/basics/data_tutorial.html",
+    "title": "Datasets & DataLoaders #",
+    "summary": "Note Go to the end to download the full example code. Learn the Basics || Quickstart || Tensors || Datasets & DataLoaders || Transforms || Build Model || Autograd || Optimization || Save & Load Model Datasets & DataLoaders # Created On: Feb 09, 2021 | Last Updated: May 07, 2026 | Last Verified: Nov 05, 2024 Code for processing data samples can get messy and hard to maintain; we ideally want our dataset code to be decoupled from our model training code for better readability and modularity. PyTor",
+    "subset": "R_easy",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "b17144be505be73f",
+    "url": "https://pytorch.org/tutorials/intermediate/char_rnn_classification_tutorial.html",
+    "title": "NLP From Scratch: Classifying Names with a Character-Level RNN #",
+    "summary": "Note Go to the end to download the full example code. NLP From Scratch: Classifying Names with a Character-Level RNN # Created On: Mar 24, 2017 | Last Updated: Nov 11, 2025 | Last Verified: Nov 05, 2024 Author : Sean Robertson This tutorials is part of a three-part series: NLP From Scratch: Classifying Names with a Character-Level RNN NLP From Scratch: Generating Names with a Character-Level RNN NLP From Scratch: Translation with a Sequence to Sequence Network and Attention We will be building a",
+    "subset": "R_easy",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "d4c4c9f81295c534",
+    "url": "https://pytorch.org/tutorials/beginner/blitz/neural_networks_tutorial.html",
+    "title": "Neural Networks #",
+    "summary": "Note Go to the end to download the full example code. Neural Networks # Created On: Mar 24, 2017 | Last Updated: May 11, 2026 | Last Verified: Nov 05, 2024 Neural networks can be constructed using the torch.nn package. Now that you had a glimpse of autograd , nn depends on autograd to define models and differentiate them. An nn.Module contains layers, and a method forward(input) that returns the output . For example, look at this network that classifies digit images: convnet # It is a simple fee",
+    "subset": "R_easy",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "27688363ae77468b",
+    "url": "https://pytorch.org/tutorials/beginner/basics/optimization_tutorial.html",
+    "title": "Optimizing Model Parameters #",
+    "summary": "Note Go to the end to download the full example code. Learn the Basics || Quickstart || Tensors || Datasets & DataLoaders || Transforms || Build Model || Autograd || Optimization || Save & Load Model Optimizing Model Parameters # Created On: Feb 09, 2021 | Last Updated: Jul 31, 2026 | Last Verified: Nov 05, 2024 Now that we have a model and data it’s time to train, validate and test our model by optimizing its parameters on our data. Training a model is an iterative process; in each iteration th",
+    "subset": "R_easy",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "b82074ae78cf0eb9",
+    "url": "https://pytorch.org/tutorials/beginner/basics/quickstart_tutorial.html",
+    "title": "Quickstart #",
+    "summary": "Note Go to the end to download the full example code. Learn the Basics || Quickstart || Tensors || Datasets & DataLoaders || Transforms || Build Model || Autograd || Optimization || Save & Load Model Quickstart # Created On: Feb 09, 2021 | Last Updated: May 06, 2026 | Last Verified: Not Verified This section runs through the API for common tasks in machine learning. Refer to the links in each section to dive deeper. Working with data # PyTorch has two primitives to work with data : torch.utils.d",
+    "subset": "R_easy",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "ea9cf72cf55c711c",
+    "url": "https://pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html",
+    "title": "Tensors #",
+    "summary": "Note Go to the end to download the full example code. Learn the Basics || Quickstart || Tensors || Datasets & DataLoaders || Transforms || Build Model || Autograd || Optimization || Save & Load Model Tensors # Created On: Feb 10, 2021 | Last Updated: Apr 30, 2026 | Last Verified: Nov 05, 2024 Tensors are a specialized data structure that are very similar to arrays and matrices. In PyTorch, we use tensors to encode the inputs and outputs of a model, as well as the model’s parameters. Tensors are",
+    "subset": "R_easy",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "b5f4d3a1f81ff12c",
+    "url": "https://pytorch.org/tutorials/beginner/blitz/cifar10_tutorial.html",
+    "title": "Training a Classifier #",
+    "summary": "Note Go to the end to download the full example code. Training a Classifier # Created On: Mar 24, 2017 | Last Updated: May 08, 2026 | Last Verified: Not Verified This is it. You have seen how to define neural networks, compute loss and make updates to the weights of the network. Now you might be thinking, What about data? # Generally, when you have to deal with image, text, audio or video data, you can use standard python packages that load data into a numpy array. Then you can convert this arra",
+    "subset": "R_easy",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "ce3aee4adead6e04",
+    "url": "https://pytorch.org/tutorials/beginner/introyt/trainingyt.html",
+    "title": "Training with PyTorch #",
+    "summary": "Note Go to the end to download the full example code. Introduction || Tensors || Autograd || Building Models || TensorBoard Support || Training Models || Model Understanding Training with PyTorch # Created On: Nov 30, 2021 | Last Updated: May 06, 2026 | Last Verified: Nov 05, 2024 Follow along with the video below or on youtube . Introduction # In past videos, we’ve discussed and demonstrated: Building models with the neural network layers and functions of the torch.nn module The mechanics of au",
+    "subset": "R_easy",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "d601594573375616",
+    "url": "https://lilianweng.github.io/posts/2023-06-23-agent",
+    "title": "LLM Powered Autonomous Agents",
+    "summary": "Building agents with LLM (large language model) as its core controller is a cool concept. Several proof-of-concepts demos, such as AutoGPT , GPT-Engineer and BabyAGI , serve as inspiring examples. The potentiality of LLM extends beyond generating well-written copies, stories, essays and programs; it can be framed as a powerful general problem solver. Agent System Overview In a LLM-powered autonomous agent system, LLM functions as the agent’s brain, complemented by several key components: Plannin",
+    "subset": "R_easy",
+    "desk": "lillog",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "5b11892bb9eb8b65",
+    "url": "https://lilianweng.github.io/posts/2023-01-10-inference-optimization",
+    "title": "Large Transformer Model Inference Optimization",
+    "summary": "[Updated on 2023-01-24: add a small section on Distillation .] Large transformer models are mainstream nowadays, creating SoTA results for a variety of tasks. They are powerful but very expensive to train and use. The extremely high inference cost, in both time and memory, is a big bottleneck for adopting a powerful transformer for solving real-world tasks at scale. Why is it hard to run inference for large transformer models? Besides the increasing size of SoTA models, there are two main factor",
+    "subset": "R_easy",
+    "desk": "lillog",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "3e23c173e89261f2",
+    "url": "https://lilianweng.github.io/posts/2022-09-08-ntk",
+    "title": "Some Math behind Neural Tangent Kernel",
+    "summary": "Neural networks are well known to be over-parameterized and can often easily fit data with near-zero training loss with decent generalization performance on test dataset. Although all these parameters are initialized at random, the optimization process can consistently lead to similarly good outcomes. And this is true even when the number of model parameters exceeds the number of training data points. Neural tangent kernel (NTK) ( Jacot et al. 2018 ) is a kernel to explain the evolution of neura",
+    "subset": "R_easy",
+    "desk": "lillog",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "b7ee271a70c3fa47",
+    "url": "https://lilianweng.github.io/posts/2023-01-27-the-transformer-family-v2",
+    "title": "The Transformer Family Version 2.0",
+    "summary": "Many new Transformer architecture improvements have been proposed since my last post on “The Transformer Family” about three years ago. Here I did a big refactoring and enrichment of that 2020 post — restructure the hierarchy of sections and improve many sections with more recent papers. Version 2.0 is a superset of the old version, about twice the length. Notations Symbol Meaning $d$ The model size / hidden state dimension / positional encoding size. $h$ The number of heads in multi-head attent",
+    "subset": "R_easy",
+    "desk": "lillog",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "10dadad0d2f4e9e7",
+    "url": "https://lilianweng.github.io/posts/2025-05-01-thinking",
+    "title": "Why We Think",
+    "summary": "Special thanks to John Schulman for a lot of super valuable feedback and direct edits on this post. Test time compute ( Graves et al. 2016 , Ling, et al. 2017 , Cobbe et al. 2021 ) and Chain-of-thought (CoT) ( Wei et al. 2022 , Nye et al. 2021 ), have led to significant improvements in model performance, while raising many research questions. This post aims to review recent developments in how to effectively use test-time compute (i.e. “thinking time”) and why it helps.",
+    "subset": "R_easy",
+    "desk": "lillog",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "cebd957d6ff409ea",
+    "url": "https://arxiv.org/abs/2612.04220v1",
+    "title": "StratEdit: Curing Overthinking via 0.3% Weight Edits Without RL",
+    "summary": "Long chain-of-thought reasoning models suffer from severe overthinking, which inflates latency and causes repeated self-doubt that triggers looping truncations and self-overturns. Existing decoding truncation and early-exit probes fail to reshape the underlying reasoning rhythm, while online length-penalized reinforcement learning (RL) requires costly verifiers and unstable training. We introduce StratEdit, an RL-free, answer-free static weight editing method with zero inference overhead. By ext",
+    "subset": "R_easy",
+    "desk": "arxiv",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "ae315d4cc0437faf",
+    "url": "https://arxiv.org/abs/2612.04321v1",
+    "title": "Unwrite: Deleting Records from Linear Attention Memory without Replay",
+    "summary": "Deleting a record read at inference time is important for language model assistants when a user has entered wrong or sensitive information. Softmax attention can drop the keys and values of the record, but linear attention mixes every token into fixed-size recurrent states without per-token entries. We identify two limitations of the existing remedies: (i) replay reprocesses everything read after the record, and (ii) cheaper remedies subtract a difference saved when the record is read and miss t",
+    "subset": "R_easy",
+    "desk": "arxiv",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "fe58f11fea4a77f8",
+    "url": "https://arxiv.org/abs/2612.04357v1",
+    "title": "Grounded Policy Learning for Computer Use Agents",
+    "summary": "Multi-modal large language models have given rise to computer use agents (CUAs) that perceive screenshots and operate real desktop applications over long horizons. However, these agents frequently take actions that are plausible for the task at hand but not grounded in the given screen. We attribute this behavior to imitation learning on human demonstrations, in which nearly every action has its intended effect. The agent can therefore predict the next action from the instruction and its previou",
+    "subset": "R_easy",
+    "desk": "arxiv",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "98e688c58aac69e3",
+    "url": "https://arxiv.org/abs/2612.04319v1",
+    "title": "Generative Curriculum Learning",
+    "summary": "Curriculum learning, training on data in a defined order rather than at random, has been frustratingly inconsistent for LLM pretraining despite its intuitive appeal, success in reinforcement learning, and ubiquity in human and animal learning environments. We start by implementing representative curriculum methods to confirm the inconsistency. We find, for example, that a method that helps by 6 percentage points (pp) on one corpus hurts by the same amount on another, and only uniform sampling is",
+    "subset": "R_easy",
+    "desk": "arxiv",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "4ce21582845ae3a9",
+    "url": "https://arxiv.org/abs/2612.04353v1",
+    "title": "FLIP: Fast and Accurate Global Lipschitz Estimation for Large Feedforward Networks",
+    "summary": "The Lipschitz constant of neural networks is widely used in robustness, control, generalization bounds, and training stability. As modern neural networks continue to scale, existing methods for Lipschitz estimation are either very time-consuming or overly loose. In this work, we focus on both fast and accurate Lipschitz estimation for large feedforward neural networks. We first reformulate the well-known semidefinite program (SDP) framework into an explicit recursive form, and introduce a key th",
+    "subset": "R_easy",
+    "desk": "arxiv",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "5739b76150a7367a",
+    "url": "https://arxiv.org/abs/2612.04311v1",
+    "title": "Grab, Drop, Glue: Formalizing Deep Learning's Data Flows",
+    "summary": "Deep learning models implement a mathematical function. Simple enough -- but these functions behave in a manner not found in other fields of mathematics, complicating a mathematical analysis. Functions are broadcast over additional axes, load parameters, save values for backpropagation, and in some cases have random aspects and are hence better described as Markov processes. Components are modules, and their composition captures all these dynamics at once. Indeed, models exhibit additional atypi",
+    "subset": "R_easy",
+    "desk": "arxiv",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "5eb39a97cd91885d",
+    "url": "https://huggingface.co/blog/how-to-train",
+    "title": "How to train a new language model from scratch using Transformers and Tokenizers",
+    "summary": "# How to train a new language model from scratch using Transformers and Tokenizers Over the past few months, we made several improvements to our `transformers` and `tokenizers` libraries, with the goal of making it easier than ever to **train a new language model from scratch**. In this post we’ll demo how to train a “small” model (84 M parameters = 6 layers, 768 hidden size, 12 attention heads) – that’s the same number of layers & heads as DistilBERT – on **Esperanto**. We’ll then fine-tune the",
+    "subset": "R_easy",
+    "desk": "hf",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "411305e97bfb063b",
+    "url": "https://huggingface.co/blog/warm-starting-encoder-decoder",
+    "title": "Leveraging Pre-trained Language Model Checkpoints for Encoder-Decoder Models",
+    "summary": "# Leveraging Pre-trained Language Model Checkpoints for Encoder-Decoder Models Transformer-based encoder-decoder models were proposed in Vaswani et al. (2017) and have recently experienced a surge of interest, *e.g.* Lewis et al. (2019), Raffel et al. (2019), Zhang et al. (2020), Zaheer et al. (2020), Yan et al. (2020). Similar to BERT and GPT2, massive pre-trained encoder-decoder models have shown to significantly boost performance on a variety of *sequence-to-sequence* tasks Lewis et al. (2019",
+    "subset": "R_easy",
+    "desk": "hf",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "8ece6c9934912518",
+    "url": "https://huggingface.co/blog/zero-deepspeed-fairscale",
+    "title": "Fit More and Train Faster With ZeRO via DeepSpeed and FairScale",
+    "summary": "# Fit More and Train Faster With ZeRO via DeepSpeed and FairScale **A guest blog post by Hugging Face fellow Stas Bekman** As recent Machine Learning models have been growing much faster than the amount of GPU memory added to newly released cards, many users are unable to train or even just load some of those huge models onto their hardware. While there is an ongoing effort to distill some of those huge models to be of a more manageable size -- that effort isn't producing models small enough soo",
+    "subset": "R_easy",
+    "desk": "hf",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "5c8b58a38fbc9583",
+    "url": "https://huggingface.co/blog/tf-serving",
+    "title": "Faster TensorFlow models in Hugging Face Transformers",
+    "summary": "# Faster TensorFlow models in Hugging Face Transformers In the last few months, the Hugging Face team has been working hard on improving Transformers’ TensorFlow models to make them more robust and faster. The recent improvements are mainly focused on two aspects: 1. Computational performance: BERT, RoBERTa, ELECTRA and MPNet have been improved in order to have a much faster computation time. This gain of computational performance is noticeable for all the computational aspects: graph/eager mode",
+    "subset": "R_easy",
+    "desk": "hf",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "2b454fe5d283148b",
+    "url": "https://huggingface.co/blog/fine-tune-wav2vec2-english",
+    "title": "Fine-Tune Wav2Vec2 for English ASR in Hugging Face with 🤗 Transformers",
+    "summary": "# Fine-Tune Wav2Vec2 for English ASR with 🤗 Transformers Wav2Vec2 is a pretrained model for Automatic Speech Recognition (ASR) and was released in September 2020 by Alexei Baevski, Michael Auli, and Alex Conneau. Using a novel contrastive pretraining objective, Wav2Vec2 learns powerful speech representations from more than 50.000 hours of unlabeled speech. Similar, to BERT\\'s masked language modeling, the model learns contextualized speech representations by randomly masking feature vectors befo",
+    "subset": "R_easy",
+    "desk": "hf",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "96f2b25bc6b1bb1a",
+    "url": "https://spectrum.ieee.org/swahili-speech-recognition",
+    "title": "Why Does Voice AI Still Struggle With Kenyans’ Speech?",
+    "summary": "When people read prepared text aloud, AI can transcribe Swahili with remarkably few errors, and Swahili speech recognition looks close to solved. A March 2026 preprint by a team including a Harvard University researcher reports a 3.24 percent word-error rate on recordings from Mozilla’s Common Voice collection of volunteer-recorded speech. But Kenyans rarely talk like Common Voice volunteers. They switch between Swahili and English mid-sentence, drop in Sheng slang that changes by neighborhood,",
+    "subset": "R_mixed",
+    "desk": "ieee",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "237a347245eb6605",
+    "url": "https://simonwillison.net/2026/Dec/1/datasette",
+    "title": "datasette 1.0a45",
+    "summary": "Release: datasette 1.0a45 This alpha introduces a major new feature: many-to-many relationship display and editing across both tables and row pages. The documentation has details and screenshots, or you can watch a demo video in the PR for the new feature . Here's what it looks like on a table: Tags: datasette",
+    "subset": "R_launch",
+    "desk": "simon",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "5e0ab50437b6d30a",
+    "url": "https://simonwillison.net/2026/Dec/1/datasette-2",
+    "title": "datasette 1.0a46",
+    "summary": "Release: datasette 1.0a46 The big new feature in this alpha is large CSV imports, which I demonstrate in the first video in a new advent calendar series that I'm planning on running up to Christmas. Also in this release: row pages now list incoming many-to-one foreign key rows, in a similar format to the new many-to-many feature , e.g. at the bottom of this legislators database page for Alexandria Ocasio-Cortez : Tags: datasette",
+    "subset": "R_launch",
+    "desk": "simon",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "9fcc5748ec26c1b3",
+    "url": "https://simonwillison.net/2026/Dec/2/datasette",
+    "title": "datasette 1.0a47",
+    "summary": "Release: datasette 1.0a47 Several neat new features in today's Datasette alpha: Incoming many-to-one rows are now represented on the table page in the same way as many-to-many rows in Datasette 1.046 . You can now re-arrange the order in which columns are shown on the table in a way that mixes the relationship columns with the regular table content. Previously the relationships always came at the end. On desktop, table columns can be dragged relative to each other, rather than having to use a se",
+    "subset": "R_launch",
+    "desk": "simon",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "9685432920849ecf",
+    "url": "https://simonwillison.net/2026/Nov/25/datasette-charts",
+    "title": "datasette-charts 0.3a0",
+    "summary": "Release: datasette-charts 0.3a0 I added chart annotations to datasette-charts ! You can now render a chart and then annotate it with lines, shaded areas, labels, or a combination of the three. A chart with annotations looks like this: Here's that same chart in Datasette Lite , where you can tweak the annotations using the chart builder UI: If you also install Datasette Agent the agent can build annotated charts for you. Here's what I got on the agent.datasette.io demo for this prompt: Show a cha",
+    "subset": "R_launch",
+    "desk": "simon",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "9e4ae7f8dcf438b2",
+    "url": "https://simonwillison.net/2026/Nov/27/datasette-charts",
+    "title": "datasette-charts 0.4a0",
+    "summary": "Release: datasette-charts 0.4a0 The new datasette-charts plugin has its own plugin hook to allow other plugins to define new chart types, but I hadn't actually used it for anything yet. I had Claude Opus 5.5 build an experimental plugins just to try out the hook and it came up with a bunch of friction points in the design. This release addresses those, which should make building additional chart plugins a whole lot more ergonomic. I've also added a website for the plugin, at charts.datasette.io",
+    "subset": "R_launch",
+    "desk": "simon",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "2d2735a204cee46e",
+    "url": "https://simonwillison.net/2026/Nov/28/datasette-charts",
+    "title": "datasette-charts 0.5a0",
+    "summary": "Release: datasette-charts 0.5a0 After some extensive prototyping, I added three new chart types to Datasette Charts: Calendar heatmaps , where density of dates over a year is represented as a heatmap calendar. Box plots , capturing the variance of a numeric value by representing the quartiles, median, minimum and maximum values. Active over time , which detects start / end date pairs and uses them to determine how many records were active during different time periods. Here's a calendar heat map",
+    "subset": "R_launch",
+    "desk": "simon",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "26a48ef67e2ddeb1",
+    "url": "https://simonwillison.net/2026/Nov/28/datasette-charts-pie",
+    "title": "datasette-charts-pie 0.1a0",
+    "summary": "Release: datasette-charts-pie 0.1a0 I don't like pie charts or donut charts, so I left them out of datasette-charts - but then I needed to build a plugin to exercise the ability to add new chart types... and here we are! Here are live demos (in Datasette Lite) of Pie , Donut , Sunburst , Rose . Tags: datasette-charts , datasette , visualization",
+    "subset": "R_launch",
+    "desk": "simon",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "5926e24ce6d75a7e",
+    "url": "https://pytorch.org/blog/executorch-tensorrt-pytorch-robot-policies-at-nvidia-tensorrt-speed",
+    "title": "ExecuTorch-TensorRT: PyTorch Robot Policies at NVIDIA TensorRT Speed",
+    "summary": "TL;DR With Torch-TensorRT 2.15 and ExecuTorch 1.6 you can compile a PyTorch model with TensorRT, save it as an ExecuTorch program, and run it from C++ or Python without loading torch. You stay in PyTorch the whole way, and whatever TensorRT can’t handle can still run on the GPU. On an NVIDIA Jetson Orin Nano it comes within 4% of the fastest TensorRT setup we measured, in both speed and memory. A 3.6-billion-parameter policy fits on the 8 GB board, where PyTorch eager mode runs out of memory. Yo",
+    "subset": "R_launch",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "a9180c1841a9ad46",
+    "url": "https://pytorch.org/blog/torchcodec-1-0-the-media-layer-of-pytorch",
+    "title": "TorchCodec 1.0: The Media Layer of PyTorch",
+    "summary": "TorchCodec 1.0 is here! TorchCodec started out as a video decoding library with a simple goal: efficiently turning encoded videos into RGB video frame tensors. Since then, it has grown to decode and encode all media, including audio and images. As we described in our previous post , TorchCodec is now where all of PyTorch’s media decoding and encoding lives. Our APIs have been stable for a while, and 1.0 makes it official! TorchCodec has been used in production for over two years, and it is a key",
+    "subset": "R_launch",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "78ac0bd0f899df75",
+    "url": "https://pytorch.org/blog/fast-by-default-compile-time-heuristics-for-helion-kernels",
+    "title": "Fast by Default: Compile-Time Heuristics for Helion Kernels",
+    "summary": "TL;DR Helion now uses compile-time heuristics that analyze a kernel’s IR and dataflow to pick fast settings without slow autotuning. It classifies the kernel as matmul, reduction, or pointwise and chooses block sizes, warps, and stages, giving near-autotuned speed for free. Introduction Helion, PyTorch’s domain-specific language (DSL) for performance portable machine learning kernels, relies heavily on autotuning for its performance. Autotuning time can be a major bottleneck: for example, a prev",
+    "subset": "R_approach",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "befe4f91e2bfd36f",
+    "url": "https://pytorch.org/blog/integrating-sglang-into-spyre-in-under-a-week-with-ai",
+    "title": "Integrating SGLang into Spyre in Under a Week with AI",
+    "summary": "TL;DR With help from AI coding agents, our two-person team integrated SGLang with IBM Spyre in less than a week, building a plugin of roughly 1,500 lines. Existing Spyre support in PyTorch and SGLang’s clear extension points made it straightforward to reuse the hardware code. SGLang delivered about 3.6× the throughput of the reference PyTorch inference implementation using torch-spyre. It was also on par with vLLM on the workloads measured for Granite 3.3 8B and Gemma 4 26B A4B. Prefix sharing t",
+    "subset": "R_approach",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "ce9bbf09fda7f5f8",
+    "url": "https://pytorch.org/blog/tlx-ops-bridging-kernel-research-and-real-world-performance",
+    "title": "TLX.ops: Bridging Kernel Research and Real-World Performance",
+    "summary": "High-performance GPU kernels are rarely one-size-fits-all. Their optimization strategies are impacted by GPU architectures, tensor shapes and evolving real-world workload demand. Even SOTA kernels optimized for specific cases can be difficult to generalize and keep performant as hardware and workload requirements change. TLX.ops bridges this gap by turning SOTA, architecture-specific TLX kernels into reusable implementations. Its catalog spans GEMM (including low-precision and grouped variants),",
+    "subset": "R_approach",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "cdc5ca642e0653f2",
+    "url": "https://pytorch.org/blog/torchtlx",
+    "title": "TorchTLX",
+    "summary": "TL;DR TorchTLX brings architecture-specific TLX kernels and richer fusion capabilities into TorchInductor across NVIDIA (Hopper/Blackwell) and AMD (Instinct MI300X/MI350X/MI450X) GPUs. Integration: TorchTLX extends TorchInductor’s kernel selection and fusion capabilities, providing a faster path to leverage new GPU capabilities in torch.compile; Benchmarking: The presented benchmarks show up to 1.2x speedups from architecture-specific GEMM and attention templates and up to 1.5x from richer fusio",
+    "subset": "R_approach",
+    "desk": "pytorch",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "11568aa8dfcf9a3c",
+    "url": "https://huggingface.co/blog/token-pooling",
+    "title": "Token Pooling-Aware Training for Multi-Vector Embedding Models",
+    "summary": "# Token Pooling-Aware Training for Multi-Vector Embedding Models Multi-vector embedding models give each query token its own opportunity to find a match in a document. This makes them wonderfully expressive for search, but those document vectors add up quickly. A corpus with millions of documents can contain hundreds of millions of vectors! Token pooling makes these representations smaller by merging similar token vectors. The more aggressively I compress them, however, the easier it becomes to",
+    "subset": "R_approach",
+    "desk": "hf",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "17177c100c915029",
+    "url": "https://huggingface.co/blog/train-multi-vector-encoder",
+    "title": "Training and Finetuning Multi-Vector Embedding Models with Sentence Transformers",
+    "summary": "# Training and Finetuning Multi-Vector Embedding Models with Sentence Transformers Sentence Transformers is a Python library for using and training embedding and reranker models for a wide range of applications, such as retrieval augmented generation, semantic search, semantic textual similarity, and more. Its v6.0 update introduces a fourth model type: `MultiVectorEncoder`, for ColBERT-style late interaction retrieval, alongside a complete training approach for it. In this blogpost, I'll show y",
+    "subset": "R_approach",
+    "desk": "hf",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "9e671106f2e9921c",
+    "url": "https://www.youtube.com/watch?v=taCVT5vDAk0",
+    "title": "TiDAR: Think in Diffusion, Talk in Autoregression (Paper Analysis)",
+    "summary": "Paper: https://arxiv.org/abs/2511.08923 Abstract: Diffusion language models hold the promise of fast parallel generation, while autoregressive (AR) models typically excel in quality due to their causal structure aligning naturally with language modeling. This raises a fundamental question: can we achieve a synergy with high throughput, higher GPU utilization, and AR level quality? Existing methods fail to effectively balance these two aspects, either prioritizing AR using a weaker model for sequ",
+    "subset": "R_approach",
+    "desk": "yt",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "d79182c9c78ba2f6",
+    "url": "https://www.youtube.com/watch?v=v67plFw1nMw",
+    "title": "Titans: Learning to Memorize at Test Time (Paper Analysis)",
+    "summary": "Paper: https://arxiv.org/abs/2501.00663 Abstract: Over more than a decade there has been an extensive research effort on how to effectively utilize recurrent models and attention. While recurrent models aim to compress the data into a fixed-size memory (called hidden state), attention allows attending to the entire context window, capturing the direct dependencies of all tokens. This more accurate modeling of dependencies, however, comes with a quadratic cost, limiting the model to a fixed-lengt",
+    "subset": "R_approach",
+    "desk": "yt",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "dc39426e84f6ce19",
+    "url": "https://www.youtube.com/watch?v=Nao16-6l6dQ",
+    "title": "[Paper Analysis] The Free Transformer (and some Variational Autoencoder stuff)",
+    "summary": "https://arxiv.org/abs/2510.17558 Abstract: We propose an extension of the decoder Transformer that conditions its generative process on random latent variables which are learned without supervision thanks to a variational procedure. Experimental evaluations show that allowing such a conditioning translates into substantial improvements on downstream tasks. Author: François Fleuret Links: Homepage: https://ykilcher.com Merch: https://ykilcher.com/merch YouTube: https://www.youtube.com/c/yannickil",
+    "subset": "R_approach",
+    "desk": "yt",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "0698138da5751b09",
+    "url": "https://www.youtube.com/watch?v=zKohTkN0Fyk",
+    "title": "[Paper Analysis] On the Theoretical Limitations of Embedding-Based Retrieval (Warning: Rant)",
+    "summary": "Paper: https://arxiv.org/abs/2508.21038 Abstract: Vector embeddings have been tasked with an ever-increasing set of retrieval tasks over the years, with a nascent rise in using them for reasoning, instruction-following, coding, and more. These new benchmarks push embeddings to work for any query and any notion of relevance that could be given. While prior works have pointed out theoretical limitations of vector embeddings, there is a common assumption that these difficulties are exclusively due",
+    "subset": "R_approach",
+    "desk": "yt",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "59c71dfeced9f249",
+    "url": "https://spectrum.ieee.org/video-friday-morphing-robots-quadrotor",
+    "title": "Video Friday: Drone Squeezes Itself to Fit Through Tight Spaces",
+    "summary": "Video Friday is your weekly selection of awesome robotics videos, collected by your friends at IEEE Spectrum robotics. We also post a weekly calendar of upcoming robotics events for the next few months. Please send us your events for inclusion. Humanoids 2026 : 6–9 December 2026, SANTA CLARA, CA Enjoy today’s videos! Drones navigating cluttered spaces often encounter openings narrower than their bodies. We present a design method that jointly optimizes a quadrotor’s geometry and how its two side",
+    "subset": "R_approach",
+    "desk": "ieee",
+    "role": "relevant",
+    "agreed": true
+  },
+  {
+    "id": "7a37ca9c535ae11c",
+    "url": "https://www.engadget.com/2331559/plaud-one-review",
+    "title": "Plaud One review: AI earbuds (almost) done right",
+    "summary": "Finally, an AI wearable that makes sense.",
+    "subset": "G",
+    "desk": "engadget",
+    "role": "negative",
+    "agreed": false
+  },
+  {
+    "id": "c3079baa07ae12d8",
+    "url": "https://arstechnica.com/reviews/2026/11/review-the-asus-proart-p16-offers-a-glimpse-of-a-future-powered-by-local-ai",
+    "title": "Review: The Asus ProArt P16 offers a glimpse of a future powered by local AI",
+    "summary": "Buying a new computer in the last few years has meant wading through all manner of AI branding nonsense . Most of the AI pitches for laptops are little more than marketing hype, but the launch of Nvidia RTX Spark could bring a meaningful improvement in AI capabilities to the device you use every day. Asus has adopted Nvidia's new chip in its latest ProArt lineup, offering a staggering amount of memory to run local AI models. While it doesn't have a traditional GPU, the Asus ProArt P16 , with up",
+    "subset": "G",
+    "desk": "ars",
+    "role": "negative",
+    "agreed": false
+  },
+  {
+    "id": "b5b2890766e5da55",
+    "url": "https://www.theverge.com/tech/1037100/apple-siri-recap-audio-intelligence-hands-on",
+    "title": "I let Apple’s always-listening AI summarize my life for two weeks",
+    "summary": "Was it worth it? I've been asking myself this quite a bit over the last month or so while testing both the Amazon Bee Frontier and Siri Recap on the Apple Watch Ultra 4. Both enable a wearable to ambiently listen to your conversations and, using AI, summarize them for you. Why? So you can […]",
+    "subset": "G",
+    "desk": "verge",
+    "role": "negative",
+    "agreed": false
+  },
+  {
+    "id": "0abf783b5193d7b4",
+    "url": "https://spectrum.ieee.org/ai-personal-assistant-intelligent-wearables",
+    "title": "Consumer Appetite for Personal AI Goes Mainstream",
+    "summary": "This article is brought to you by Qualcomm Technologies . For many consumers, much of the promise and appeal of AI is personal. Consumers are looking past generic tools and want to know how these technologies will help them in their daily lives. These trends coincide with the advent of new classes of wearable devices that, in addition to being able to leverage powerful frontier models, feature built-in intelligence that understand the context of a user. Where are they? What are they seeing and h",
+    "subset": "G",
+    "desk": "ieee",
+    "role": "negative",
+    "agreed": false
+  },
+  {
+    "id": "H",
+    "url": "https://www.theverge.com/tech/1037317/meta-muse-charm-ai-agent-gadget-price-release-date",
+    "title": "Muse Charm launches this week, and it’s going on sale today",
+    "summary": "Meta has revealed that its Muse Charm AI gadget costs $299 and that you can order one right now by asking your Muse AI agent. It will launch in Meta's stores on Thursday, according to Bloomberg. The Muse Charm is a tiny gadget with a screen that resembles something like an AI-focused Tamagotchi. The idea […]",
+    "subset": "H",
+    "desk": "verge",
+    "role": "holdout",
+    "agreed": false
+  }
+]

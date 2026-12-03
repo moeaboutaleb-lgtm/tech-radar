@@ -2,9 +2,18 @@ import { createHash, randomUUID } from "node:crypto";
 import { sql } from "./db";
 import { embedTexts } from "./embeddings";
 import { fetchLiveArticles, matchAndRank } from "./ingestion";
+import { createSqlPurposeCache } from "./purpose-db";
+import { gateCandidates, type GateDocument } from "./purpose-gate";
+import {
+  PURPOSE_CUTOFF,
+  PurposeGateError,
+  hostFromUrl,
+  isPurposeBypassHost,
+} from "./purpose";
+import { rerankWithVoyage, voyageConfigured } from "./rerank";
 import { buildSampleItems } from "./sample-data";
 import { CURATED_SOURCES } from "./sources";
-import type { FeedItem, RefreshInfo, Thread } from "./types";
+import type { ArticleItem, FeedItem, RefreshInfo, Thread } from "./types";
 
 const SEED_THREAD_NAME = "AI & Context";
 const SEED_TAGS = ["ai", "llm", "semantic layer", "context engineering"];
@@ -189,42 +198,12 @@ export async function refreshAll(force = false): Promise<RefreshInfo> {
       };
     }
 
-    for (const item of ingest.items) {
-      await sql(
-        `insert into items (
-           id, source_id, url, title, summary, image_url, published_at,
-           engagement_score, is_vendor, vendor_penalty, content_hash, embedding
-         ) values (
-           $1,$2,$3,$4,$5,$6,$7::timestamptz,$8,$9,$10,$11,$12::jsonb
-         )
-         on conflict (url) do update set
-           title = excluded.title,
-           summary = excluded.summary,
-           image_url = coalesce(excluded.image_url, items.image_url),
-           published_at = excluded.published_at,
-           engagement_score = excluded.engagement_score,
-           is_vendor = excluded.is_vendor,
-           vendor_penalty = excluded.vendor_penalty,
-           content_hash = excluded.content_hash,
-           embedding = excluded.embedding`,
-        [
-          item.id,
-          item.source_id,
-          item.url,
-          item.title,
-          item.summary,
-          item.image_url,
-          item.published_at,
-          item.engagement_score,
-          item.is_vendor,
-          item.vendor_penalty,
-          item.content_hash,
-          item.embedding ? JSON.stringify(item.embedding) : null,
-        ],
-      );
-    }
-
     const threads = await sql<{ id: string }>(`select id from threads`);
+    const perThread: Array<{
+      id: string;
+      ranked: Awaited<ReturnType<typeof matchAndRank>>;
+    }> = [];
+    const candidateById = new Map<string, ArticleItem>();
     for (const thread of threads) {
       const tags = (
         await sql<{ tag: string }>(
@@ -233,48 +212,78 @@ export async function refreshAll(force = false): Promise<RefreshInfo> {
         )
       ).map((t) => t.tag);
       const ranked = await matchAndRank(ingest.items, tags);
-      await sql(`delete from thread_items where thread_id = $1`, [thread.id]);
-      for (const row of ranked) {
-        await sql(
-          `insert into thread_items (
-             thread_id, item_id, fit_score, rank_score, matched_tags,
-             keyword_score, semantic_score
-           ) values ($1,$2,$3,$4,$5,$6,$7)
-           on conflict do nothing`,
-          [
-            thread.id,
-            row.item.id,
-            row.fitScore,
-            row.rankScore,
-            row.matchedTags,
-            row.keywordScore,
-            row.semanticScore,
-          ],
-        );
-      }
+      perThread.push({ id: thread.id, ranked });
+      for (const row of ranked) candidateById.set(row.item.id, row.item);
     }
+
+    const docs: GateDocument[] = [...candidateById.values()].map((item) => {
+      const source = sourceFor(item.source_id);
+      return {
+        itemId: item.id,
+        url: item.url,
+        title: item.title,
+        summary: item.summary,
+        sourceName: source.name,
+        host: hostFromUrl(item.url),
+        kind: source.kind,
+      };
+    });
+
+    let keepIds: Set<string>;
+    let gateNote = "";
+    try {
+      const decisions = await gateCandidates(docs, {
+        rerank: rerankWithVoyage,
+        cache: createSqlPurposeCache(),
+        cutoff: PURPOSE_CUTOFF,
+        voyageConfigured: voyageConfigured(),
+      });
+      keepIds = new Set(
+        decisions.filter((decision) => decision.keep).map((decision) => decision.itemId),
+      );
+      gateNote = ` Purpose gate kept ${keepIds.size} of ${docs.length} candidates.`;
+    } catch (error) {
+      if (!(error instanceof PurposeGateError)) throw error;
+      const counts = await sql<{ n: number }>(
+        `select count(*)::int as n from thread_items`,
+      );
+      const existing = Number(counts[0]?.n ?? 0);
+      if (existing > 0) {
+        const previous = await getRefreshInfo();
+        const extra = purposeAbortNote(error.code);
+        return {
+          ...previous,
+          note: previous.note.includes(extra)
+            ? previous.note
+            : `${previous.note} ${extra}`.trim(),
+        };
+      }
+      keepIds = new Set(
+        docs.filter((doc) => isPurposeBypassHost(doc.url)).map((doc) => doc.itemId),
+      );
+      const demoItems = ingest.items.filter((item) => keepIds.has(item.id));
+      await upsertItems(demoItems);
+      await writeThreadRankings(perThread, keepIds);
+      const info: RefreshInfo = {
+        last_refreshed_at: new Date().toISOString(),
+        using_sample: true,
+        item_count: demoItems.length,
+        note: `${ingest.note} ${purposeAbortNote(error.code)} Demo hosts still render.`.trim(),
+      };
+      await saveRefresh(info);
+      return info;
+    }
+
+    await upsertItems(ingest.items);
+    await writeThreadRankings(perThread, keepIds);
 
     const info: RefreshInfo = {
       last_refreshed_at: new Date().toISOString(),
       using_sample: ingest.usingSample,
       item_count: ingest.items.length,
-      note: ingest.note,
+      note: `${ingest.note}${gateNote}`,
     };
-    await sql(
-      `insert into refresh_state (key, last_refreshed_at, using_sample, item_count, note)
-       values ('global', $1::timestamptz, $2, $3, $4)
-       on conflict (key) do update set
-         last_refreshed_at = excluded.last_refreshed_at,
-         using_sample = excluded.using_sample,
-         item_count = excluded.item_count,
-         note = excluded.note`,
-      [
-        info.last_refreshed_at,
-        info.using_sample,
-        info.item_count,
-        info.note,
-      ],
-    );
+    await saveRefresh(info);
     return info;
   })().finally(() => {
     refreshInFlight = null;
@@ -449,6 +458,105 @@ function mapFeedRows(
     semantic_score: Number(r.semantic_score),
     is_vendor: r.is_vendor,
   }));
+}
+
+function sourceFor(sourceId: string): { name: string; kind: string } {
+  if (sourceId === "src-yt-search") {
+    return { name: "YouTube search", kind: "youtube" };
+  }
+  const source = CURATED_SOURCES.find((candidate) => candidate.id === sourceId);
+  return { name: source?.name ?? "Unknown", kind: source?.kind ?? "news" };
+}
+
+function purposeAbortNote(code: PurposeGateError["code"]): string {
+  if (code === "missing_key") {
+    return "Purpose gate left live items out. Voyage rerank-3 was not called.";
+  }
+  if (code === "uncalibrated") {
+    return "Purpose gate left live items out. The positive-slice cutoff is not set.";
+  }
+  return "Purpose gate left live items out. Voyage rerank-3 did not return scores.";
+}
+
+async function upsertItems(items: ArticleItem[]): Promise<void> {
+  for (const item of items) {
+    await sql(
+      `insert into items (
+         id, source_id, url, title, summary, image_url, published_at,
+         engagement_score, is_vendor, vendor_penalty, content_hash, embedding
+       ) values (
+         $1,$2,$3,$4,$5,$6,$7::timestamptz,$8,$9,$10,$11,$12::jsonb
+       )
+       on conflict (url) do update set
+         title = excluded.title,
+         summary = excluded.summary,
+         image_url = coalesce(excluded.image_url, items.image_url),
+         published_at = excluded.published_at,
+         engagement_score = excluded.engagement_score,
+         is_vendor = excluded.is_vendor,
+         vendor_penalty = excluded.vendor_penalty,
+         content_hash = excluded.content_hash,
+         embedding = excluded.embedding`,
+      [
+        item.id,
+        item.source_id,
+        item.url,
+        item.title,
+        item.summary,
+        item.image_url,
+        item.published_at,
+        item.engagement_score,
+        item.is_vendor,
+        item.vendor_penalty,
+        item.content_hash,
+        item.embedding ? JSON.stringify(item.embedding) : null,
+      ],
+    );
+  }
+}
+
+async function writeThreadRankings(
+  perThread: Array<{
+    id: string;
+    ranked: Awaited<ReturnType<typeof matchAndRank>>;
+  }>,
+  keepIds: Set<string>,
+): Promise<void> {
+  for (const thread of perThread) {
+    await sql(`delete from thread_items where thread_id = $1`, [thread.id]);
+    for (const row of thread.ranked) {
+      if (!keepIds.has(row.item.id)) continue;
+      await sql(
+        `insert into thread_items (
+           thread_id, item_id, fit_score, rank_score, matched_tags,
+           keyword_score, semantic_score
+         ) values ($1,$2,$3,$4,$5,$6,$7)
+         on conflict do nothing`,
+        [
+          thread.id,
+          row.item.id,
+          row.fitScore,
+          row.rankScore,
+          row.matchedTags,
+          row.keywordScore,
+          row.semanticScore,
+        ],
+      );
+    }
+  }
+}
+
+async function saveRefresh(info: RefreshInfo): Promise<void> {
+  await sql(
+    `insert into refresh_state (key, last_refreshed_at, using_sample, item_count, note)
+     values ('global', $1::timestamptz, $2, $3, $4)
+     on conflict (key) do update set
+       last_refreshed_at = excluded.last_refreshed_at,
+       using_sample = excluded.using_sample,
+       item_count = excluded.item_count,
+       note = excluded.note`,
+    [info.last_refreshed_at, info.using_sample, info.item_count, info.note],
+  );
 }
 
 async function pruneOldItems(): Promise<void> {
