@@ -9,11 +9,50 @@ if (url === "" || files.length === 0) {
   console.log("migrate: nothing to do");
   process.exit(0);
 }
+
 // The session lock needs a direct connection: DATABASE_URL may go through a
 // transaction pooler, which would keep the lock after this script exits.
-const client = new pg.Client({
-  connectionString: process.env.DATABASE_URL_UNPOOLED?.trim() || url,
-});
+const connectionString = process.env.DATABASE_URL_UNPOOLED?.trim() || url;
+
+/**
+ * Hosted Postgres URLs often include sslmode=require. In pg 8.x that mode is
+ * treated as verify-full and rejects the platform cert, which makes
+ * `npm run build` fail in migrate. Strip sslmode and set TLS explicitly.
+ */
+function clientConfig(connectionString) {
+  let useSsl = false;
+  let cleaned = connectionString;
+  try {
+    const parsed = new URL(connectionString);
+    const mode = (parsed.searchParams.get("sslmode") || "").toLowerCase();
+    if (mode === "disable") {
+      useSsl = false;
+    } else if (
+      mode === "require" ||
+      mode === "prefer" ||
+      mode === "verify-ca" ||
+      mode === "verify-full" ||
+      mode === "no-verify"
+    ) {
+      useSsl = true;
+    } else {
+      const host = parsed.hostname;
+      useSsl = Boolean(host) && host !== "localhost" && host !== "127.0.0.1";
+    }
+    parsed.searchParams.delete("sslmode");
+    parsed.searchParams.delete("uselibpqcompat");
+    parsed.searchParams.delete("ssl");
+    cleaned = parsed.toString();
+  } catch {
+    useSsl = false;
+  }
+  return {
+    connectionString: cleaned,
+    ssl: useSsl ? { rejectUnauthorized: false } : undefined,
+  };
+}
+
+const client = new pg.Client(clientConfig(connectionString));
 await client.connect();
 try {
   await client.query("set lock_timeout = '60s'");

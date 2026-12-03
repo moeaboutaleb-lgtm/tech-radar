@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import Parser from "rss-parser";
 import { embedTexts, embeddingsConfigured } from "./embeddings";
-import { fetchLinkedInPosts, linkedinConfigured } from "./linkedin";
+import { fetchLinkedInPosts } from "./linkedin";
 import { hybridMatch } from "./matching";
 import { computeRankScore, crossCoverageScore } from "./ranking";
 import { buildSampleItems, buildSampleLinkedInItems, buildSampleYoutubeItems } from "./sample-data";
