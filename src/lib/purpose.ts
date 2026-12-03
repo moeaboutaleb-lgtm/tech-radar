@@ -1,18 +1,18 @@
 import { createHash } from "node:crypto";
 
 /**
- * Standing purpose instruction. Fixed before scores are read.
- * Muse Charm is not in this text. There is no token blocklist:
+ * Standing purpose instruction. The cache key includes the version.
+ * Muse Charm is not named. There is no token blocklist:
  * a course, blog, or story for a builder stays when the reranker
  * scores it as relevant, even if the wording mentions a launch or a price.
  */
 export const PURPOSE_INSTRUCTION =
-  "Relevant only when the point is to teach a method, explain a design or a result, or present a new technical approach a working developer can apply. Irrelevant when the point is a product launch, a price, a discount, or advice to buy, including AI gadgets and wearables. A tutorial or engineering walkthrough stays relevant when a launch is only the occasion. Sharing a topic with AI is not enough.";
+  "Score a document as relevant only when a developer finishes with something to build, cite, or try: a method to implement, a measured result or failure analysis, a paper's idea, or a software feature a developer can build, install, or call. This includes a course, a tutorial, a paper analysis or critique, a design inside a roundup, and a short release note that shows a feature. An explainer that reports an error rate and why that measurement does not match how people actually behave is as relevant as a tutorial.";
 
 export const PURPOSE_QUERY =
   "Tutorials, engineering writeups, and new technical approaches for a working developer.";
 
-export const INSTRUCTION_VERSION = "purpose-v1";
+export const INSTRUCTION_VERSION = "purpose-v2";
 export const RERANK_MODEL_ID = "rerank-3";
 
 /**
