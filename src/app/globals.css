@@ -1,0 +1,201 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #07131a;
+  --ink-2: #0c1f2a;
+  --panel: rgba(10, 32, 42, 0.72);
+  --line: rgba(140, 220, 210, 0.16);
+  --fog: #9eb6bf;
+  --paper: #e8f4f1;
+  --signal: #d6ff4b;
+  --teal: #2ad4c2;
+  --amber: #ffb45a;
+  --danger: #ff6b6b;
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  --font-display: var(--font-syne), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-fog: var(--fog);
+  --color-paper: var(--paper);
+  --color-signal: var(--signal);
+  --color-teal: var(--teal);
+  --color-amber: var(--amber);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--paper);
+  font-family: var(--font-body);
+  background:
+    radial-gradient(1200px 700px at 12% -10%, rgba(42, 212, 194, 0.18), transparent 55%),
+    radial-gradient(900px 600px at 90% 8%, rgba(214, 255, 75, 0.12), transparent 50%),
+    radial-gradient(700px 500px at 70% 100%, rgba(255, 180, 90, 0.08), transparent 45%),
+    linear-gradient(165deg, #061018 0%, #0a1c26 42%, #07131a 100%);
+  background-attachment: fixed;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.45;
+  background:
+    repeating-radial-gradient(
+      circle at 78% 18%,
+      transparent 0 34px,
+      rgba(42, 212, 194, 0.045) 35px 36px
+    ),
+    linear-gradient(rgba(232, 244, 241, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(232, 244, 241, 0.03) 1px, transparent 1px);
+  background-size: auto, 72px 72px, 72px 72px;
+  mask-image: radial-gradient(ellipse at center, black 35%, transparent 85%);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+::selection {
+  background: rgba(214, 255, 75, 0.35);
+  color: #041016;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.radar-ring {
+  position: absolute;
+  border: 1px solid rgba(42, 212, 194, 0.18);
+  border-radius: 9999px;
+  animation: pulse-ring 7s ease-in-out infinite;
+}
+
+@keyframes pulse-ring {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 0.95;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sweep {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rise {
+  animation: rise-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.rise-delay-1 {
+  animation-delay: 0.08s;
+}
+
+.rise-delay-2 {
+  animation-delay: 0.16s;
+}
+
+.rise-delay-3 {
+  animation-delay: 0.24s;
+}
+
+.feed-card {
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 0.35s ease,
+    box-shadow 0.35s ease;
+}
+
+.feed-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(214, 255, 75, 0.35);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+.feed-card:hover .feed-thumb {
+  transform: scale(1.04);
+}
+
+.feed-thumb {
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sweep-arm {
+  transform-origin: 50% 50%;
+  animation: sweep 16s linear infinite;
+}
+
+.btn-signal {
+  background: var(--signal);
+  color: #081018;
+  font-weight: 700;
+  transition:
+    transform 0.2s ease,
+    filter 0.2s ease,
+    box-shadow 0.2s ease;
+  box-shadow: 0 0 0 0 rgba(214, 255, 75, 0.35);
+}
+
+.btn-signal:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow: 0 0 28px rgba(214, 255, 75, 0.28);
+}
+
+.btn-signal:disabled {
+  opacity: 0.65;
+  transform: none;
+  cursor: wait;
+}
+
+.chip {
+  border: 1px solid var(--line);
+  background: rgba(8, 24, 32, 0.55);
+  color: var(--fog);
+}
+
+.chip-signal {
+  border-color: rgba(214, 255, 75, 0.35);
+  color: var(--signal);
+  background: rgba(214, 255, 75, 0.08);
+}
