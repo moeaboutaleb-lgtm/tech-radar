@@ -23,6 +23,11 @@ let pool: pg.Pool | undefined;
 let local: Promise<LocalDb> | undefined;
 let migrated: Promise<void> | undefined;
 
+const globalForDb = globalThis as typeof globalThis & {
+  __techRadarLocal?: Promise<LocalDb>;
+  __techRadarPool?: pg.Pool;
+};
+
 /**
  * Hosted Postgres URLs often include sslmode=require. In pg 8.x that mode is
  * treated as verify-full and rejects the platform cert. Strip sslmode and set
@@ -126,14 +131,17 @@ export async function sql<T = Record<string, unknown>>(
   params: unknown[] = [],
 ): Promise<T[]> {
   if (databaseUrl !== "") {
-    pool ??= new pg.Pool(poolConfig(databaseUrl));
+    pool ??= globalForDb.__techRadarPool ??= new pg.Pool(poolConfig(databaseUrl));
     await ensureMigrated(pool);
     return (await pool.query(text, params)).rows as T[];
   }
-  local ??= startLocal().catch((error: unknown) => {
-    local = undefined;
-    throw error;
-  });
+  if (!globalForDb.__techRadarLocal) {
+    globalForDb.__techRadarLocal = startLocal().catch((error: unknown) => {
+      globalForDb.__techRadarLocal = undefined;
+      throw error;
+    });
+  }
+  local = globalForDb.__techRadarLocal;
   return (await (await local).query<T>(text, params)).rows;
 }
 

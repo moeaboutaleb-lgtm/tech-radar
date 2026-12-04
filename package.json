@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "migrate": "node scripts/migrate.mjs"
+    "migrate": "node scripts/migrate.mjs",
+    "test": "node --import tsx --test src/lib/tags.test.ts src/lib/spend.test.ts src/lib/bots.test.ts src/lib/rerank.test.ts src/lib/text.test.ts",
+    "test:purpose": "node --import tsx --test src/lib/purpose-gate.test.ts",
+    "prove:purpose": "node --import tsx scripts/prove-purpose-gate.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
@@ -25,6 +28,7 @@
   },
   "devDependencies": {
     "eslint": "^10",
-    "eslint-config-next": "16.5.0"
+    "eslint-config-next": "16.5.0",
+    "tsx": "^4.23.15"
   }
 }
