@@ -8,7 +8,8 @@ import { loadBotStatus } from "@/lib/bots";
 import { formatMoney } from "@/lib/money";
 import { plainText } from "@/lib/text";
 import { loadSpend } from "@/lib/spend";
-import { ensureSeedThread, gateSettled, radarSnapshot, settleGate } from "@/lib/store";
+import { refreshAfterResponse } from "@/lib/background";
+import { ensureSeedThread, gateSettled, getRefreshInfo, radarSnapshot } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -22,7 +23,8 @@ export default async function HomePage() {
   const ownerSub = identity.verified ? identity.sub : "anonymous-local";
   const signedIn = identity.verified;
   await ensureSeedThread(ownerSub);
-  const refresh = await settleGate();
+  const refresh = await getRefreshInfo();
+  refreshAfterResponse(refresh);
   const [radar, spend, bots] = await Promise.all([
     radarSnapshot(ownerSub),
     signedIn ? loadSpend() : Promise.resolve(null),

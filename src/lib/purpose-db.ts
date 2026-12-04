@@ -13,7 +13,33 @@ type ScoreRow = {
   embedding: number[] | string;
 };
 
+function scopeOf(key: { instructionVersion: string; modelId: string; cacheSpace: string }): string {
+  return `${key.instructionVersion}|${key.modelId}|${key.cacheSpace}`;
+}
+
+/** One cache per refresh. Near-copy lookups read the scored rows once, on the first miss. */
 export function createSqlPurposeCache(): PurposeCache {
+  const scoped = new Map<string, Promise<CacheRow[]>>();
+
+  function rowsIn(key: { instructionVersion: string; modelId: string; cacheSpace: string }) {
+    const scope = scopeOf(key);
+    let rows = scoped.get(scope);
+    if (!rows) {
+      rows = sql<ScoreRow>(
+        `select fingerprint, instruction_version, model_id, cache_space, score,
+                similarity, neighbor_fingerprint, embedding
+         from purpose_scores
+         where instruction_version = $1
+           and model_id = $2
+           and cache_space = $3`,
+        [key.instructionVersion, key.modelId, key.cacheSpace],
+      ).then((found) => found.map(toCacheRow));
+      rows.catch(() => scoped.delete(scope));
+      scoped.set(scope, rows);
+    }
+    return rows;
+  }
+
   return {
     async getExact(key) {
       const rows = await sql<ScoreRow>(
@@ -31,19 +57,10 @@ export function createSqlPurposeCache(): PurposeCache {
     },
 
     async nearest(key, vector) {
-      const rows = await sql<ScoreRow>(
-        `select fingerprint, instruction_version, model_id, cache_space, score,
-                similarity, neighbor_fingerprint, embedding
-         from purpose_scores
-         where instruction_version = $1
-           and model_id = $2
-           and cache_space = $3`,
-        [key.instructionVersion, key.modelId, key.cacheSpace],
-      );
+      const rows = await rowsIn(key);
       let best: { row: CacheRow; similarity: number } | null = null;
-      for (const raw of rows) {
-        if (raw.fingerprint === key.fingerprint) continue;
-        const row = toCacheRow(raw);
+      for (const row of rows) {
+        if (row.fingerprint === key.fingerprint) continue;
         const similarity = cacheCosine(vector, row.vector);
         if (!best || similarity > best.similarity) best = { row, similarity };
       }
@@ -70,6 +87,11 @@ export function createSqlPurposeCache(): PurposeCache {
             JSON.stringify(row.vector),
           ],
         );
+        const loaded = scoped.get(scopeOf(row));
+        if (loaded) {
+          const rows = await loaded;
+          if (!rows.some((current) => current.fingerprint === row.fingerprint)) rows.push(row);
+        }
       }
     },
   };

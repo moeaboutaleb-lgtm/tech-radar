@@ -341,9 +341,8 @@ test("only a cached score at or above the cutoff is admitted", async () => {
   assert.equal(admitted.has(demo.itemId), false);
 });
 
-test("a capped refresh saves the scores it finished and continues later", async () => {
-  const cache = createMemoryPurposeCache();
-  const docs: GateDocument[] = Array.from({ length: 9 }, (_, index) => ({
+test("one refresh scores every candidate with no rerank-call cap", async () => {
+  const docs: GateDocument[] = Array.from({ length: 1200 }, (_, index) => ({
     itemId: `doc-${index}`,
     url: `https://pytorch.org/tutorials/${index}`,
     title: `Training note ${index}`,
@@ -353,34 +352,16 @@ test("a capped refresh saves the scores it finished and continues later", async 
     kind: "blog",
   }));
   let calls = 0;
-  await assert.rejects(
-    () =>
-      assignScores(docs, {
-        cache,
-        maxRerankCalls: 1,
-        rerank: async (documents) => {
-          calls += 1;
-          return documents.map(() => 0.5);
-        },
-      }),
-    (error: unknown) => {
-      assert.ok(error instanceof PurposeGateError);
-      assert.equal(error.code, "deferred");
-      return true;
-    },
-  );
-  assert.equal(calls, 1);
-  calls = 0;
-  const finished = await assignScores(docs, {
-    cache,
+  const decisions = await gateCandidates(docs, {
+    cutoff: PURPOSE_CUTOFF,
+    voyageConfigured: true,
+    cache: createMemoryPurposeCache(),
     rerank: async (documents) => {
       calls += 1;
-      return documents.map(() => 0.4);
+      return documents.map(() => 0.5);
     },
   });
-  assert.equal(calls, 1);
-  assert.equal(finished.length, 9);
-  assert.equal(finished.filter((row) => row.via === "exact").length, 8);
-  assert.equal(finished.filter((row) => row.via === "voyage").length, 1);
-  assert.equal(finished.find((row) => row.via === "voyage")?.score, 0.4);
+  assert.equal(decisions.length, docs.length);
+  assert.equal(decisions.every((row) => row.via === "voyage" && row.keep), true);
+  assert.equal(calls, 2);
 });

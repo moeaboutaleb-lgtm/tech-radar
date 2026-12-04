@@ -2,6 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import { getIdentity } from "../../cursor/identity";
+import { refreshAfterResponse } from "@/lib/background";
 import { feedHasLivePosts, gateSettled, getFeed, listThreads } from "@/lib/store";
 import { FeedCard } from "./FeedCard";
 import { ModeToggle } from "./ModeToggle";
@@ -23,6 +24,8 @@ export async function ThreadView({
     listThreads(ownerSub),
   ]);
 
+  if (feed) refreshAfterResponse(feed.refresh);
+
   if (!feed) {
     return (
       <main className="band">
@@ -43,10 +46,10 @@ export async function ThreadView({
         <h1 className="thread-title">{feed.thread.name}</h1>
         <p className="dek">
           {feedHasLivePosts(feed.refresh)
-            ? "Live posts from news, blogs, and YouTube. A post stays when Voyage rerank-3 scores it at or above the cutoff."
+            ? "Posts found by searching these tags across news, blogs, YouTube, and public LinkedIn posts. A post stays when Voyage rerank-3 scores it at or above the cutoff."
             : gateSettled(feed.refresh)
               ? "No posts scored at or above the purpose cutoff."
-              : "Voyage rerank-3 is scoring this thread. Nothing is shown until it passes the cutoff."}
+              : "These tags are being searched and scored in the background. Nothing is shown until Voyage rerank-3 passes it."}
         </p>
         <nav className="thread-switch" aria-label="Threads">
           {threads.map((thread) => (

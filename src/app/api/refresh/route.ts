@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   if (identity instanceof Response) return identity;
 
   await ensureSeedThread(identity.sub);
-  const info = await refreshAll(true);
+  const info = await refreshAll("manual");
   return Response.json(info, {
     headers: { "cache-control": "private, no-store" },
   });

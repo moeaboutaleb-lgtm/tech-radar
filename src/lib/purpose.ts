@@ -28,8 +28,7 @@ export type PurposeGateCode =
   | "missing_key"
   | "provider"
   | "malformed"
-  | "uncalibrated"
-  | "deferred";
+  | "uncalibrated";
 
 export class PurposeGateError extends Error {
   readonly code: PurposeGateCode;

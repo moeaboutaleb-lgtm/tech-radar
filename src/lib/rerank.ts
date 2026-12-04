@@ -5,27 +5,20 @@ import {
 } from "./purpose";
 
 const ENDPOINT = "https://api.voyageai.com/v1/rerank";
-/** Unpaid Voyage keys are limited to 3 requests and 10k tokens a minute. */
-const RERANK_TOKEN_BUDGET = 8_000;
-const RERANK_MAX_DOCS = 8;
-export const RERANK_GAP_MS = 21_000;
-/** Two paced calls fit a short request. The rest of a refresh continues after. */
-export const RERANK_CALLS_PER_REQUEST = 2;
-
-let nextRerankAt = 0;
-
-async function waitForRerankSlot(): Promise<void> {
-  const now = Date.now();
-  const wait = nextRerankAt - now;
-  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-  nextRerankAt = Date.now() + RERANK_GAP_MS;
-}
+/**
+ * Voyage rerank-3 takes at most 1,000 documents and 600K tokens a request
+ * (query tokens x documents + document tokens). The estimate below is rough,
+ * so the budget keeps half of that as margin.
+ */
+export const RERANK_TOKEN_BUDGET = 300_000;
+export const RERANK_MAX_DOCS = 1_000;
+const MAX_ATTEMPTS = 4;
 
 export function estimateRerankTokens(text: string): number {
   return Math.max(1, Math.ceil(text.length / 4));
 }
 
-/** Pack documents so one request stays inside the unpaid token budget. */
+/** Pack documents so one request stays inside the Voyage request limits. */
 export function planRerankBatches(documents: string[], query: string): string[][] {
   const queryTokens = estimateRerankTokens(query);
   const batches: string[][] = [];
@@ -102,8 +95,7 @@ export async function rerankWithVoyage(documents: string[]): Promise<number[]> {
 
 async function postRerank(key: string, documents: string[]): Promise<Response> {
   let lastStatus = 0;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    await waitForRerankSlot();
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
     const response = await fetch(ENDPOINT, {
       method: "POST",
       headers: {
@@ -121,9 +113,9 @@ async function postRerank(key: string, documents: string[]): Promise<Response> {
     if (response.status !== 429) return response;
     lastStatus = response.status;
     const retryAfter = Number(response.headers.get("retry-after"));
-    if (Number.isFinite(retryAfter) && retryAfter > 0) {
-      nextRerankAt = Math.max(nextRerankAt, Date.now() + Math.min(retryAfter, 25) * 1000);
-    }
+    const waitMs =
+      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 2000 * 2 ** attempt;
+    await new Promise((resolve) => setTimeout(resolve, Math.min(waitMs, 30_000)));
   }
   throw new PurposeGateError(
     "provider",
