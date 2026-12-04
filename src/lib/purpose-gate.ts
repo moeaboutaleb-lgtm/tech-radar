@@ -14,7 +14,9 @@ import {
   buildPurposeDocument,
   isPurposeBypassHost,
   purposeFingerprint,
+  purposeQueryText,
 } from "./purpose";
+import { planRerankBatches } from "./rerank";
 
 export type GateDocument = PurposeDocumentInput & {
   itemId: string;
@@ -60,6 +62,8 @@ export async function assignScores(
     cache: PurposeCache;
     instructionVersion?: string;
     modelId?: string;
+    /** Stop after this many rerank calls and keep the scores already saved. */
+    maxRerankCalls?: number;
   },
 ): Promise<ScoreAssignment[]> {
   const instructionVersion = deps.instructionVersion ?? INSTRUCTION_VERSION;
@@ -103,38 +107,52 @@ export async function assignScores(
     pending.push(i);
   }
 
-  const fresh: CacheRow[] = [];
+  if (reused.length > 0) await deps.cache.insert(reused);
+
   if (pending.length > 0) {
     const documents = pending.map((index) => prepared[index]!.document);
-    const scores = await deps.rerank(documents);
-    if (
-      scores.length !== pending.length ||
-      scores.some((score) => typeof score !== "number" || !Number.isFinite(score))
-    ) {
-      throw new PurposeGateError(
-        "malformed",
-        "Reranker returned a score set that does not match the documents.",
-      );
-    }
-    for (let k = 0; k < pending.length; k++) {
-      const index = pending[k]!;
-      const doc = prepared[index]!;
-      const score = scores[k]!;
-      assignments[index] = assignment(doc, score, "voyage", null, null);
-      fresh.push({
-        fingerprint: doc.fingerprint,
-        instructionVersion,
-        modelId,
-        cacheSpace: CACHE_SPACE,
-        score,
-        vector: doc.vector,
-        similarity: null,
-        neighborFingerprint: null,
-      });
+    const batches = planRerankBatches(documents, purposeQueryText());
+    let offset = 0;
+    let calls = 0;
+    for (const part of batches) {
+      if (deps.maxRerankCalls != null && calls >= deps.maxRerankCalls) {
+        throw new PurposeGateError(
+          "deferred",
+          `Voyage rerank-3 saved ${calls} score batch${calls === 1 ? "" : "es"}. ${pending.length - offset} candidates still need a score. The next refresh continues.`,
+        );
+      }
+      const scores = await deps.rerank(part);
+      if (
+        scores.length !== part.length ||
+        scores.some((score) => typeof score !== "number" || !Number.isFinite(score))
+      ) {
+        throw new PurposeGateError(
+          "malformed",
+          "Reranker returned a score set that does not match the documents.",
+        );
+      }
+      const fresh: CacheRow[] = [];
+      for (let k = 0; k < part.length; k++) {
+        const index = pending[offset + k]!;
+        const doc = prepared[index]!;
+        const score = scores[k]!;
+        assignments[index] = assignment(doc, score, "voyage", null, null);
+        fresh.push({
+          fingerprint: doc.fingerprint,
+          instructionVersion,
+          modelId,
+          cacheSpace: CACHE_SPACE,
+          score,
+          vector: doc.vector,
+          similarity: null,
+          neighborFingerprint: null,
+        });
+      }
+      await deps.cache.insert(fresh);
+      offset += part.length;
+      calls += 1;
     }
   }
-
-  await deps.cache.insert([...reused, ...fresh]);
   return assignments.map((row) => {
     if (!row) {
       throw new PurposeGateError(
@@ -182,6 +200,7 @@ export async function gateCandidates(
     cache: PurposeCache;
     cutoff: number | null;
     voyageConfigured: boolean;
+    maxRerankCalls?: number;
   },
 ): Promise<GateDecision[]> {
   const live = docs.filter((doc) => !isPurposeBypassHost(doc.url));
@@ -197,6 +216,7 @@ export async function gateCandidates(
       ? []
       : await assignScores(live, {
           cache: deps.cache,
+          maxRerankCalls: deps.maxRerankCalls,
           rerank: async (documents) => {
             if (!deps.voyageConfigured) {
               throw new PurposeGateError("missing_key", "VOYAGE_API_KEY unset.");

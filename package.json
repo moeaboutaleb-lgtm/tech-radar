@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "migrate": "node scripts/migrate.mjs",
+    "test": "node --import tsx --test src/lib/tags.test.ts src/lib/spend.test.ts src/lib/bots.test.ts src/lib/rerank.test.ts src/lib/text.test.ts",
     "test:purpose": "node --import tsx --test src/lib/purpose-gate.test.ts",
     "prove:purpose": "node --import tsx scripts/prove-purpose-gate.ts"
   },

@@ -320,3 +320,47 @@ test("the slice cache does not let a sale reuse a tutorial score", () => {
   assert.ok(report.graftMax < SEMANTIC_MATCH_MIN);
   assert.ok(report.graftMax > report.crossMax!.cosine);
 });
+
+test("a capped refresh saves the scores it finished and continues later", async () => {
+  const cache = createMemoryPurposeCache();
+  const docs: GateDocument[] = Array.from({ length: 9 }, (_, index) => ({
+    itemId: `doc-${index}`,
+    url: `https://pytorch.org/tutorials/${index}`,
+    title: `Training note ${index}`,
+    summary: `A distinct method ${index} for a builder to implement and measure.`,
+    sourceName: "PyTorch",
+    host: "pytorch.org",
+    kind: "blog",
+  }));
+  let calls = 0;
+  await assert.rejects(
+    () =>
+      assignScores(docs, {
+        cache,
+        maxRerankCalls: 1,
+        rerank: async (documents) => {
+          calls += 1;
+          return documents.map(() => 0.5);
+        },
+      }),
+    (error: unknown) => {
+      assert.ok(error instanceof PurposeGateError);
+      assert.equal(error.code, "deferred");
+      return true;
+    },
+  );
+  assert.equal(calls, 1);
+  calls = 0;
+  const finished = await assignScores(docs, {
+    cache,
+    rerank: async (documents) => {
+      calls += 1;
+      return documents.map(() => 0.4);
+    },
+  });
+  assert.equal(calls, 1);
+  assert.equal(finished.length, 9);
+  assert.equal(finished.filter((row) => row.via === "exact").length, 8);
+  assert.equal(finished.filter((row) => row.via === "voyage").length, 1);
+  assert.equal(finished.find((row) => row.via === "voyage")?.score, 0.4);
+});

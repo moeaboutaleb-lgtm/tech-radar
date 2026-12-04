@@ -11,28 +11,20 @@ export function RefreshButton() {
   async function onRefresh() {
     setError(null);
     try {
-      const res = await fetch("/api/refresh", { method: "POST" });
-      if (!res.ok) {
-        const body = (await res.json().catch(() => null)) as {
-          error?: string;
-        } | null;
-        throw new Error(body?.error || "Refresh failed");
-      }
-      startTransition(() => {
-        router.refresh();
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Refresh failed");
+      const response = await fetch("/api/refresh", { method: "POST" });
+      if (!response.ok) throw new Error("Refresh failed");
+      startTransition(() => router.refresh());
+    } catch {
+      setError("Refresh failed. The feed was left as it was.");
     }
   }
 
   return (
-    <div className="refresh">
-      <button type="button" onClick={onRefresh} disabled={pending} className="btn-signal">
-        <span className={pending ? "dot pulse" : "dot"} aria-hidden />
-        {pending ? "Refreshing…" : "Refresh"}
+    <>
+      <button type="button" onClick={onRefresh} disabled={pending}>
+        {pending ? "Refreshing" : "Refresh"}
       </button>
-      {error ? <p className="danger">{error}</p> : null}
-    </div>
+      {error ? <p className="fine">{error}</p> : null}
+    </>
   );
 }

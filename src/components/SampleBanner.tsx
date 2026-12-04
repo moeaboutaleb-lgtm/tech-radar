@@ -1,14 +1,13 @@
 import type { RefreshInfo } from "@/lib/types";
 
 export function SampleBanner({ refresh }: { refresh: RefreshInfo }) {
+  if (!refresh.using_sample && !refresh.note) return null;
   if (!refresh.using_sample) return null;
+  const live = /Purpose gate kept [1-9]/.test(refresh.note);
   return (
-    <div className="sample rise rise-delay-1">
-      <strong>Sample data</strong>
-      <span>
-        {" "}
-        — {refresh.note || "Live RSS/embeddings unavailable. Bind OPENAI_API_KEY for semantic matching."}
-      </span>
-    </div>
+    <p className="sample-flag">
+      <strong>{live ? "Live posts are in." : "Sample posts."}</strong>{" "}
+      {refresh.note || "Live feeds were not available."}
+    </p>
   );
 }
