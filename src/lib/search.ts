@@ -5,7 +5,8 @@ export type SearchProvider =
   | "brave-news"
   | "brave-video"
   | "brave-linkedin"
-  | "youtube";
+  | "youtube"
+  | "gdelt";
 
 export type SearchHit = {
   provider: SearchProvider;
@@ -79,7 +80,7 @@ export function isYoutubeHost(url: string): boolean {
 export function kindFor(url: string, provider: SearchProvider): SourceKind {
   if (isYoutubeHost(url)) return "youtube";
   if (hostIs(hostOf(url), "linkedin.com")) return "linkedin";
-  if (provider === "brave-news") return "news";
+  if (provider === "brave-news" || provider === "gdelt") return "news";
   return "blog";
 }
 
@@ -127,4 +128,13 @@ export function youtubeThumb(videoId: string): string {
 
 export function utcDate(date: Date): string {
   return date.toISOString().slice(0, 10);
+}
+
+/** A span of time one search covers: start inclusive, end inclusive. */
+export type TimeWindow = { start: Date; end: Date };
+
+export function inWindow(publishedAt: string | null, window: TimeWindow): boolean {
+  if (!publishedAt) return false;
+  const time = new Date(publishedAt).getTime();
+  return time >= window.start.getTime() && time <= window.end.getTime();
 }

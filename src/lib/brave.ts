@@ -5,9 +5,11 @@ import {
   SearchProviderError,
   canonicalUrl,
   hostOf,
+  inWindow,
   kindFor,
   parsePublished,
   readSearchKey,
+  type TimeWindow,
   utcDate,
 } from "./search";
 import { httpUrl, plainText } from "./text";
@@ -42,36 +44,50 @@ export function braveFreshness(start: Date, end: Date): string {
   return `${utcDate(start)}to${utcDate(end)}`;
 }
 
-export async function searchBrave(args: {
+export type BraveSliceResult = { hits: SearchHit[]; pages: number };
+
+/**
+ * One Brave query over one day. Page 1 is always fetched. The next page is
+ * fetched only while the previous page came back full, every row a dated
+ * result inside `window`, and Brave reports more results, up to `maxPages`.
+ */
+export async function searchBraveSlice(args: {
   endpoint: BraveEndpoint;
   provider: SearchProvider;
   query: string;
   freshness: string;
-  pages: number;
+  window: TimeWindow;
+  maxPages: number;
   fetchImpl?: FetchLike;
-}): Promise<SearchHit[]> {
-  const pages = Math.min(Math.max(0, Math.floor(args.pages)), MAX_PAGES);
-  if (pages === 0) return [];
+}): Promise<BraveSliceResult> {
+  const maxPages = Math.min(Math.max(1, Math.floor(args.maxPages)), MAX_PAGES);
   const key = readSearchKey("BRAVE_SEARCH_API_KEY");
   const fetchImpl = args.fetchImpl ?? fetch;
+  const pageSize = PAGE_SIZE[args.endpoint];
   const hits: SearchHit[] = [];
-  for (let offset = 0; offset < pages; offset += 1) {
+  let pages = 0;
+  for (let offset = 0; offset < maxPages; offset += 1) {
     const url = new URL(`${BASE}/${args.endpoint}/search`);
     url.searchParams.set("q", args.query);
-    url.searchParams.set("count", String(PAGE_SIZE[args.endpoint]));
+    url.searchParams.set("count", String(pageSize));
     url.searchParams.set("offset", String(offset));
     url.searchParams.set("freshness", args.freshness);
     url.searchParams.set("spellcheck", "false");
     if (args.endpoint === "web") url.searchParams.set("result_filter", "web");
     const body = await braveGet(fetchImpl, url.toString(), key, args.endpoint);
+    pages += 1;
     const rows = (args.endpoint === "web" ? body.web?.results : body.results) ?? [];
+    let inWindowRows = 0;
     for (const row of rows) {
       const hit = toHit(row, args.provider);
-      if (hit) hits.push(hit);
+      if (!hit) continue;
+      hits.push(hit);
+      if (inWindow(hit.published_at, args.window)) inWindowRows += 1;
     }
-    if (!body.query?.more_results_available) break;
+    const full = rows.length >= pageSize && inWindowRows === rows.length;
+    if (!full || body.query?.more_results_available === false) break;
   }
-  return hits;
+  return { hits, pages };
 }
 
 async function braveGet(

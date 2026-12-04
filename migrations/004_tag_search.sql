@@ -10,7 +10,16 @@ create table if not exists item_tags (
 
 create index if not exists item_tags_tag_idx on item_tags (tag);
 
+-- How far each search channel has covered each tag. A backfill cut short resumes from here.
 create table if not exists tag_sweeps (
-  tag text primary key,
-  swept_at timestamptz not null
+  tag text not null,
+  channel text not null,
+  covered_through timestamptz not null,
+  primary key (tag, channel)
+);
+
+-- YouTube search.list calls spent per Pacific day, against the 100-a-day quota.
+create table if not exists youtube_quota (
+  day text primary key,
+  searches integer not null default 0
 );

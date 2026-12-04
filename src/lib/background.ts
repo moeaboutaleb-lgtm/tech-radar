@@ -1,18 +1,11 @@
 import { after } from "next/server";
-import { needsRefresh, refreshAll } from "./store";
+import { needsRefresh, refreshAll, type RefreshTrigger } from "./store";
 import type { RefreshInfo } from "./types";
 
-/**
- * Opening a page shows the cached feed. A stale feed refreshes after the
- * response is sent, so a tag sweep never holds the page. `after` is
- * best-effort: a sweep cut off by the route's maxDuration resumes on the
- * next visit, because each tag's sweep and each gate score is saved as it finishes.
- */
-export function refreshAfterResponse(info: RefreshInfo): void {
-  if (!needsRefresh(info)) return;
+function refreshLater(trigger: RefreshTrigger): void {
   after(async () => {
     try {
-      await refreshAll(false);
+      await refreshAll(trigger);
     } catch (error) {
       console.error(
         "Background refresh failed:",
@@ -20,4 +13,19 @@ export function refreshAfterResponse(info: RefreshInfo): void {
       );
     }
   });
+}
+
+/**
+ * Opening a page shows the cached feed. A stale feed refreshes after the
+ * response is sent, so a tag search never holds the page. `after` is
+ * best-effort: searches the time budget or the route's maxDuration cut off
+ * resume on the next visit, because each finished search and gate score is saved.
+ */
+export function refreshAfterResponse(info: RefreshInfo): void {
+  if (needsRefresh(info)) refreshLater("open");
+}
+
+/** A tag edit saved before its new tags' searches finished; finish them in the background. */
+export function continueSearchAfterResponse(): void {
+  refreshLater("continue");
 }

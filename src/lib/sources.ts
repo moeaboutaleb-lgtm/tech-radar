@@ -3,7 +3,8 @@ import type { Source } from "./types";
 
 /**
  * Collection is tag search across any publisher: Brave web, news, and video,
- * public LinkedIn posts that Brave has indexed, and the YouTube Data API.
+ * public LinkedIn posts that Brave has indexed, the YouTube Data API, and
+ * GDELT news search.
  * Each post keeps its own publisher. No X/Twitter.
  */
 export const SEARCH_SOURCES: Record<SearchProvider, Omit<Source, "active">> = {
@@ -40,6 +41,13 @@ export const SEARCH_SOURCES: Record<SearchProvider, Omit<Source, "active">> = {
     name: "YouTube search",
     feed_url: "youtube://search",
     kind: "youtube",
+    authority_score: 0.75,
+  },
+  gdelt: {
+    id: "src-gdelt",
+    name: "GDELT news search",
+    feed_url: "gdelt://doc",
+    kind: "news",
     authority_score: 0.75,
   },
 };

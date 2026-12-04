@@ -11,7 +11,7 @@ import {
   isPurposeBypassHost,
 } from "./purpose";
 import { rerankWithVoyage, voyageConfigured } from "./rerank";
-import { DROP_VENDOR_CHANGELOGS } from "./search-config";
+import { DROP_VENDOR_CHANGELOGS, TAG_EDIT_SEARCH_BUDGET_MS } from "./search-config";
 import { SearchKeyError } from "./search";
 import { ALL_SOURCES } from "./sources";
 import { normalizeTags } from "./tags";
@@ -292,16 +292,24 @@ async function allThreadTags(): Promise<string[]> {
 }
 
 /**
- * Search the feed tags, then rank and gate. Without force, only tags not
- * searched in the last day are searched; force searches every tag again.
+ * What started a refresh. "open": the hub was opened; runs when the feed is
+ * stale and searches tags not searched for a day. "manual": the Refresh
+ * button; searches tags not yet searched today and re-scores the rest.
+ * "continue": finishes searches a tag edit left for after its response.
  */
-export async function refreshAll(force = false): Promise<RefreshInfo> {
-  return withRefresh(force, async () => {
+export type RefreshTrigger = "open" | "manual" | "continue";
+
+/** Search the feed tags, then rank and gate every thread. */
+export async function refreshAll(trigger: RefreshTrigger = "open"): Promise<RefreshInfo> {
+  return withRefresh(trigger !== "open", async () => {
     await ensureSources();
     await pruneOldItems();
     let note: string;
     try {
-      note = await sweepTags(await allThreadTags(), { force });
+      const sweep = await sweepTags(await allThreadTags(), {
+        mode: trigger === "manual" ? "not-today" : "due",
+      });
+      note = sweep.note;
     } catch (error) {
       if (error instanceof SearchKeyError) return keepCurrentFeed(error);
       throw error;
@@ -311,7 +319,7 @@ export async function refreshAll(force = false): Promise<RefreshInfo> {
 }
 
 export function needsRefresh(info: RefreshInfo): boolean {
-  return !gateSettled(info) || isStale(info);
+  return !gateSettled(info) || isStale(info) || info.note.includes("continue on the next refresh");
 }
 
 export async function getFeed(args: {
@@ -582,7 +590,8 @@ async function replaceTags(threadId: string, tags: string[]): Promise<void> {
 /**
  * Replace tags on a thread that already exists. The thread row stays.
  * A tag not searched in the last day is searched first (a new tag gets the
- * 30-day backfill). Rankings are rewritten only after the purpose gate
+ * 30-day backfill); what the tag-edit time budget leaves continues after the
+ * response. Rankings are rewritten only after the purpose gate
  * scores the new match. A missing search key or a gate failure throws and
  * leaves the tags unchanged.
  */
@@ -590,7 +599,7 @@ export async function updateThreadTags(
   ownerSub: string,
   threadId: string,
   rawTags: string[],
-): Promise<Thread> {
+): Promise<{ thread: Thread; searchPending: boolean }> {
   const existing = await getThread(ownerSub, threadId);
   if (!existing) {
     throw new TagUpdateError("missing", "That thread is not on this desk.");
@@ -604,7 +613,7 @@ export async function updateThreadTags(
   }
 
   await ensureSources();
-  await sweepTags(tags, { force: false });
+  const sweep = await sweepTags(tags, { mode: "due", budgetMs: TAG_EDIT_SEARCH_BUDGET_MS });
   const candidates = candidatesFor(liveOnly(await loadRecentItems()), tags);
   let ranked: Awaited<ReturnType<typeof matchAndRank>> = [];
   let keepIds = new Set<string>();
@@ -632,7 +641,7 @@ export async function updateThreadTags(
   if (!updated) {
     throw new TagUpdateError("missing", "That thread is not on this desk.");
   }
-  return updated;
+  return { thread: updated, searchPending: sweep.pending };
 }
 
 export async function radarSnapshot(ownerSub: string): Promise<{

@@ -6,8 +6,10 @@ Threads that already exist stay. Their tags can be edited on the thread page.
 
 ## Features
 
-- Tag-wide search across any publisher: Brave web, news, and video; public LinkedIn posts that Brave has indexed; the YouTube Data API. No X/Twitter
-- Each tag is searched once a day into a 30-day store; a new tag gets a 30-day backfill
+- Tag-wide search across any publisher: Brave web, news, and video; public LinkedIn posts that Brave has indexed; the YouTube Data API; GDELT news (free, no key). No X/Twitter
+- Opening the hub searches a tag once its last search is a day old. Brave searches one day per query: the past-day filter for the latest 24 hours, and each missed day (or the 30 days of a new tag) as its own query. The next page is fetched only while the last came back full of results from that day, up to 10 pages
+- GDELT runs one query per tag per sweep (30 days for a new tag). YouTube spends its 100-searches-a-day quota a page at a time across tags and names any tag it cut short in the refresh note
+- Manual Refresh searches tags not yet searched today (Pacific) and only re-scores the rest. A refresh stops starting searches after 150 seconds; the rest continues on the next refresh
 - Each thread scores only the posts its own tags found. Admission is Voyage `rerank-3` purpose-v2 alone; no keyword filter or count cap before the gate
 - Vendor changelog pages and results without a date are left out before the gate and counted in the refresh note
 - Hybrid keyword + semantic fit orders admitted posts; Top (~40) and All views
