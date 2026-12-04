@@ -3,7 +3,7 @@ import { sql } from "./db";
 import { embedTexts } from "./embeddings";
 import { fetchLiveArticles, matchAndRank } from "./ingestion";
 import { createSqlPurposeCache } from "./purpose-db";
-import { gateCandidates, type GateDocument } from "./purpose-gate";
+import { gateCandidates, selectAdmitted, type GateDocument } from "./purpose-gate";
 import {
   PURPOSE_CUTOFF,
   PurposeGateError,
@@ -11,7 +11,6 @@ import {
   isPurposeBypassHost,
 } from "./purpose";
 import { RERANK_CALLS_PER_REQUEST, rerankWithVoyage, voyageConfigured } from "./rerank";
-import { buildSampleItems } from "./sample-data";
 import { CURATED_SOURCES } from "./sources";
 import { normalizeTags } from "./tags";
 import type { ArticleItem, FeedItem, RefreshInfo, Thread } from "./types";
@@ -23,14 +22,24 @@ const STALE_MS = 15 * 60 * 1000;
 const RETENTION_DAYS = 30;
 
 let refreshInFlight: Promise<RefreshInfo> | null = null;
-let purposeFollowUp: ReturnType<typeof setTimeout> | null = null;
 
-function schedulePurposeFollowUp(): void {
-  if (purposeFollowUp) return;
-  purposeFollowUp = setTimeout(() => {
-    purposeFollowUp = null;
-    void refreshAll(true).catch(() => {});
-  }, 1_000);
+function liveOnly(items: ArticleItem[]): ArticleItem[] {
+  return items.filter((item) => !isPurposeBypassHost(item.url));
+}
+
+async function withRefresh(
+  force: boolean,
+  work: () => Promise<RefreshInfo>,
+): Promise<RefreshInfo> {
+  if (refreshInFlight) return refreshInFlight;
+  if (!force) {
+    const current = await getRefreshInfo();
+    if (gateSettled(current) && !isStale(current)) return current;
+  }
+  refreshInFlight = work().finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
 }
 
 export async function ensureSources(): Promise<void> {
@@ -158,7 +167,7 @@ export async function getRefreshInfo(): Promise<RefreshInfo> {
   return (
     rows[0] ?? {
       last_refreshed_at: new Date(0).toISOString(),
-      using_sample: true,
+      using_sample: false,
       item_count: 0,
       note: "Never refreshed",
     }
@@ -170,163 +179,144 @@ export function feedHasLivePosts(info: RefreshInfo): boolean {
   return match != null && Number(match[1]) > 0;
 }
 
+export function gateSettled(info: RefreshInfo): boolean {
+  return /Purpose gate kept \d+/.test(info.note);
+}
+
 export function isStale(info: RefreshInfo): boolean {
   return Date.now() - new Date(info.last_refreshed_at).getTime() > STALE_MS;
 }
 
-export async function refreshAll(force = false): Promise<RefreshInfo> {
-  if (refreshInFlight) return refreshInFlight;
-  if (!force) {
-    const current = await getRefreshInfo();
-    if (!isStale(current) && current.item_count > 0) return current;
+async function rankPool(items: ArticleItem[], note: string): Promise<RefreshInfo> {
+  const threads = await sql<{ id: string }>(`select id from threads`);
+  const perThread: Array<{
+    id: string;
+    ranked: Awaited<ReturnType<typeof matchAndRank>>;
+  }> = [];
+  const candidateById = new Map<string, ArticleItem>();
+  for (const thread of threads) {
+    const tags = (
+      await sql<{ tag: string }>(
+        `select tag from thread_tags where thread_id = $1`,
+        [thread.id],
+      )
+    ).map((t) => t.tag);
+    const ranked = await matchAndRank(items, tags);
+    perThread.push({ id: thread.id, ranked });
+    for (const row of ranked) candidateById.set(row.item.id, row.item);
   }
 
-  refreshInFlight = (async () => {
+  const docs: GateDocument[] = [...candidateById.values()].map((item) => {
+    const source = sourceFor(item.source_id);
+    return {
+      itemId: item.id,
+      url: item.url,
+      title: item.title,
+      summary: item.summary,
+      sourceName: source.name,
+      host: hostFromUrl(item.url),
+      kind: source.kind,
+    };
+  });
+  const cache = createSqlPurposeCache();
+  const already = await selectAdmitted(docs, cache, PURPOSE_CUTOFF);
+  await writeThreadRankings(perThread, already);
+
+  try {
+    const decisions = await gateCandidates(docs, {
+      rerank: rerankWithVoyage,
+      cache,
+      cutoff: PURPOSE_CUTOFF,
+      voyageConfigured: voyageConfigured(),
+      maxRerankCalls: RERANK_CALLS_PER_REQUEST,
+    });
+    const keepIds = new Set(
+      decisions
+        .filter((decision) => decision.keep && decision.via !== "bypass")
+        .map((decision) => decision.itemId),
+    );
+    await writeThreadRankings(perThread, keepIds);
+    const info: RefreshInfo = {
+      last_refreshed_at: new Date().toISOString(),
+      using_sample: false,
+      item_count: keepIds.size,
+      note: `${note} Purpose gate kept ${keepIds.size} of ${docs.length} candidates.`.trim(),
+    };
+    await saveRefresh(info);
+    return info;
+  } catch (error) {
+    if (!(error instanceof PurposeGateError)) throw error;
+    const admitted = await selectAdmitted(docs, cache, PURPOSE_CUTOFF);
+    await writeThreadRankings(perThread, admitted);
+    const info: RefreshInfo = {
+      last_refreshed_at: new Date().toISOString(),
+      using_sample: false,
+      item_count: admitted.size,
+      note: `${note} ${purposeAbortNote(error)} ${admitted.size} admitted so far.`.trim(),
+    };
+    await saveRefresh(info);
+    return info;
+  }
+}
+
+export async function refreshAll(force = false): Promise<RefreshInfo> {
+  return withRefresh(force, async () => {
     await ensureSources();
     await pruneOldItems();
-
-    let ingest = await fetchLiveArticles();
-    // Only replace the whole pool when live ingest produced nothing usable.
-    if (ingest.usingSample && ingest.items.length < 5) {
-      const sample = buildSampleItems();
+    const ingest = await fetchLiveArticles();
+    let items = liveOnly(ingest.items);
+    if (items.some((item) => !item.embedding)) {
       const { vectors } = await embedTexts(
-        sample.map((i) => `${i.title}\n${i.summary}`),
+        items.map((item) => `${item.title}\n${item.summary}`),
       );
-      ingest = {
-        ...ingest,
-        items: sample.map((item, i) => ({
-          ...item,
-          embedding: vectors[i] ?? null,
-        })),
-        embeddingMode: "local",
-      };
-    } else if (ingest.items.some((i) => !i.embedding)) {
-      const { vectors } = await embedTexts(
-        ingest.items.map((i) => `${i.title}\n${i.summary}`),
-      );
-      ingest = {
-        ...ingest,
-        items: ingest.items.map((item, i) => ({
-          ...item,
-          embedding: item.embedding ?? vectors[i] ?? null,
-        })),
-      };
+      items = items.map((item, index) => ({
+        ...item,
+        embedding: item.embedding ?? vectors[index] ?? null,
+      }));
     }
+    await upsertItems(items);
+    return rankPool(items, ingest.note);
+  });
+}
 
-    const threads = await sql<{ id: string }>(`select id from threads`);
-    const perThread: Array<{
-      id: string;
-      ranked: Awaited<ReturnType<typeof matchAndRank>>;
-    }> = [];
-    const candidateById = new Map<string, ArticleItem>();
-    for (const thread of threads) {
-      const tags = (
-        await sql<{ tag: string }>(
-          `select tag from thread_tags where thread_id = $1`,
-          [thread.id],
-        )
-      ).map((t) => t.tag);
-      const ranked = await matchAndRank(ingest.items, tags);
-      perThread.push({ id: thread.id, ranked });
-      for (const row of ranked) candidateById.set(row.item.id, row.item);
-    }
-
-    const docs: GateDocument[] = [...candidateById.values()].map((item) => {
-      const source = sourceFor(item.source_id);
-      return {
-        itemId: item.id,
-        url: item.url,
-        title: item.title,
-        summary: item.summary,
-        sourceName: source.name,
-        host: hostFromUrl(item.url),
-        kind: source.kind,
-      };
-    });
-
-    let keepIds: Set<string>;
-    let gateNote = "";
-    try {
-      const decisions = await gateCandidates(docs, {
-        rerank: rerankWithVoyage,
-        cache: createSqlPurposeCache(),
-        cutoff: PURPOSE_CUTOFF,
-        voyageConfigured: voyageConfigured(),
-        maxRerankCalls: RERANK_CALLS_PER_REQUEST,
-      });
-      keepIds = new Set(
-        decisions.filter((decision) => decision.keep).map((decision) => decision.itemId),
-      );
-      gateNote = ` Purpose gate kept ${keepIds.size} of ${docs.length} candidates.`;
-    } catch (error) {
-      if (!(error instanceof PurposeGateError)) throw error;
-      if (error.code === "deferred") schedulePurposeFollowUp();
-      const counts = await sql<{ n: number }>(
-        `select count(*)::int as n from thread_items`,
-      );
-      const existing = Number(counts[0]?.n ?? 0);
-      if (existing > 0) {
-        const previous = await getRefreshInfo();
-        const extra = purposeAbortNote(error);
-        const info: RefreshInfo = {
-          ...previous,
-          last_refreshed_at:
-            error.code === "deferred" ? new Date().toISOString() : previous.last_refreshed_at,
-          note:
-            error.code === "deferred"
-              ? `${ingest.note} ${extra}`.trim()
-              : previous.note.includes(extra)
-                ? previous.note
-                : `${previous.note} ${extra}`.trim(),
-        };
-        await saveRefresh(info);
-        return info;
-      }
-      keepIds = new Set(
-        docs.filter((doc) => isPurposeBypassHost(doc.url)).map((doc) => doc.itemId),
-      );
-      const demoItems = ingest.items.filter((item) => keepIds.has(item.id));
-      await upsertItems(demoItems);
-      await writeThreadRankings(perThread, keepIds);
+async function scoreStoredPool(): Promise<RefreshInfo> {
+  return withRefresh(true, async () => {
+    const items = liveOnly(await loadRecentItems());
+    if (items.length === 0) {
       const info: RefreshInfo = {
         last_refreshed_at: new Date().toISOString(),
-        using_sample: true,
-        item_count: demoItems.length,
-        note: `${ingest.note} ${purposeAbortNote(error)} Demo hosts still render.`.trim(),
+        using_sample: false,
+        item_count: 0,
+        note: "No live posts collected. Purpose gate kept 0 of 0 candidates.",
       };
       await saveRefresh(info);
       return info;
     }
-
-    await upsertItems(ingest.items);
-    await writeThreadRankings(perThread, keepIds);
-
-    const info: RefreshInfo = {
-      last_refreshed_at: new Date().toISOString(),
-      using_sample: ingest.usingSample,
-      item_count: ingest.items.length,
-      note: `${ingest.note}${gateNote}`,
-    };
-    await saveRefresh(info);
-    return info;
-  })().finally(() => {
-    refreshInFlight = null;
+    return rankPool(items, "Continuing the purpose gate on collected posts.");
   });
+}
 
-  return refreshInFlight;
+/** Score until the gate finishes or the unpaid Voyage pace needs another visit. */
+export async function settleGate(): Promise<RefreshInfo> {
+  const current = await getRefreshInfo();
+  if (gateSettled(current) && !isStale(current)) return current;
+  let info = await refreshAll(true);
+  let passes = 0;
+  while (!gateSettled(info) && info.note.includes("still need a score") && passes < 6) {
+    passes += 1;
+    info = await scoreStoredPool();
+  }
+  return info;
 }
 
 export async function ensureFreshCache(options?: {
   backgroundIfStale?: boolean;
 }): Promise<RefreshInfo> {
-  const info = await getRefreshInfo();
-  if (info.item_count === 0) {
-    return refreshAll(true);
+  if (options?.backgroundIfStale === false) {
+    const info = await getRefreshInfo();
+    if (gateSettled(info) && !isStale(info)) return info;
   }
-  if (isStale(info) && options?.backgroundIfStale !== false) {
-    void refreshAll(false);
-  }
-  return info;
+  return settleGate();
 }
 
 export async function getFeed(args: {
@@ -340,63 +330,6 @@ export async function getFeed(args: {
   await ensureFreshCache({ backgroundIfStale: true });
   const refresh = await getRefreshInfo();
 
-  const limit = args.mode === "top" ? TOP_CAP : 200;
-  const cutoff = new Date(
-    Date.now() - RETENTION_DAYS * 86_400_000,
-  ).toISOString();
-  const rows = await sql<{
-    id: string;
-    url: string;
-    title: string;
-    summary: string;
-    image_url: string | null;
-    published_at: string;
-    source_name: string;
-    source_kind: "news" | "blog" | "youtube" | "linkedin";
-    authority_score: number;
-    engagement_score: number | null;
-    fit_score: number;
-    rank_score: number;
-    matched_tags: string[] | null;
-    keyword_score: number;
-    semantic_score: number;
-    is_vendor: boolean;
-  }>(
-    `select
-       i.id, i.url, i.title, i.summary, i.image_url,
-       i.published_at::text as published_at,
-       s.name as source_name, s.kind as source_kind, s.authority_score,
-       i.engagement_score, ti.fit_score, ti.rank_score, ti.matched_tags,
-       ti.keyword_score, ti.semantic_score, i.is_vendor
-     from thread_items ti
-     join items i on i.id = ti.item_id
-     join sources s on s.id = i.source_id
-     where ti.thread_id = $1
-       and i.published_at >= $3::timestamptz
-       and i.vendor_penalty < 1
-     order by ti.rank_score desc, i.published_at desc
-     limit $2`,
-    [args.threadId, limit, cutoff],
-  );
-
-  // If cache empty (first paint / thread created after last refresh), force once.
-  if (rows.length === 0) {
-    await refreshAll(true);
-    return getFeedAfterRefresh(args, thread);
-  }
-
-  return {
-    thread,
-    refresh,
-    items: mapFeedRows(rows),
-  };
-}
-
-async function getFeedAfterRefresh(
-  args: { ownerSub: string; threadId: string; mode: "top" | "all" },
-  thread: Thread,
-): Promise<{ thread: Thread; items: FeedItem[]; refresh: RefreshInfo }> {
-  const refresh = await getRefreshInfo();
   const limit = args.mode === "top" ? TOP_CAP : 200;
   const cutoff = new Date(
     Date.now() - RETENTION_DAYS * 86_400_000,
@@ -725,7 +658,9 @@ export async function updateThreadTags(
       maxRerankCalls: RERANK_CALLS_PER_REQUEST,
     });
     keepIds = new Set(
-      decisions.filter((decision) => decision.keep).map((decision) => decision.itemId),
+      decisions
+        .filter((decision) => decision.keep && decision.via !== "bypass")
+        .map((decision) => decision.itemId),
     );
   }
 

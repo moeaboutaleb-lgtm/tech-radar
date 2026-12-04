@@ -2,6 +2,7 @@ import { requireIdentity } from "../../../../cursor/identity";
 import { ensureSeedThread, refreshAll } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   const identity = await requireIdentity(request);

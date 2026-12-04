@@ -258,6 +258,30 @@ export async function gateCandidates(
   });
 }
 
+/**
+ * Posts already scored at or above the cutoff. Demo hosts are never admitted.
+ * A post with no saved score stays out, including one the previous feed showed.
+ */
+export async function selectAdmitted(
+  docs: GateDocument[],
+  cache: PurposeCache,
+  cutoff: number,
+): Promise<Set<string>> {
+  const admitted = new Set<string>();
+  for (const doc of docs) {
+    if (isPurposeBypassHost(doc.url)) continue;
+    const row = prepare(doc);
+    const exact = await cache.getExact({
+      fingerprint: row.fingerprint,
+      instructionVersion: INSTRUCTION_VERSION,
+      modelId: RERANK_MODEL_ID,
+      cacheSpace: CACHE_SPACE,
+    });
+    if (exact && exact.score >= cutoff) admitted.add(doc.itemId);
+  }
+  return admitted;
+}
+
 function prepare(doc: GateDocument): Prepared {
   const document = buildPurposeDocument(doc);
   return {

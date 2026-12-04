@@ -18,11 +18,11 @@ export async function fetchLinkedInPosts(): Promise<{
   if (linkedinConfigured()) {
     return {
       items: [],
-      note: "LINKEDIN_ACCESS_TOKEN is set, but v1 still uses labeled LinkedIn sample placeholders until the official client is wired.",
+      note: "LINKEDIN_ACCESS_TOKEN is set, but the official LinkedIn client is not wired yet, so LinkedIn adds no posts.",
     };
   }
   return {
     items: [],
-    note: "LinkedIn v1 uses labeled sample placeholders (bind LINKEDIN_ACCESS_TOKEN later for live posts).",
+    note: "LinkedIn is not connected, so it adds no posts.",
   };
 }

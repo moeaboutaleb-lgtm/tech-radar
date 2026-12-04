@@ -10,6 +10,7 @@ import {
   assignScores,
   gateCandidates,
   scorePositivesThenRest,
+  selectAdmitted,
   type GateDocument,
 } from "./purpose-gate";
 import {
@@ -319,6 +320,25 @@ test("the slice cache does not let a sale reuse a tutorial score", () => {
   assert.ok(report.oneCharMax < SEMANTIC_MATCH_MIN);
   assert.ok(report.graftMax < SEMANTIC_MATCH_MIN);
   assert.ok(report.graftMax > report.crossMax!.cosine);
+});
+
+test("only a cached score at or above the cutoff is admitted", async () => {
+  const cache = createMemoryPurposeCache();
+  const demo: GateDocument = {
+    itemId: "demo",
+    url: "https://example.com/sample/course",
+    title: "Sample course",
+    summary: "A labeled sample.",
+    sourceName: "Sample",
+    host: "example.com",
+    kind: "blog",
+  };
+  await assignScores([builder], { cache, rerank: async () => [0.9] });
+  await assignScores([gadget], { cache, rerank: async () => [0.2] });
+  const admitted = await selectAdmitted([builder, gadget, demo], cache, PURPOSE_CUTOFF);
+  assert.equal(admitted.has(builder.itemId), true);
+  assert.equal(admitted.has(gadget.itemId), false);
+  assert.equal(admitted.has(demo.itemId), false);
 });
 
 test("a capped refresh saves the scores it finished and continues later", async () => {
