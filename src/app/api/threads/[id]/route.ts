@@ -1,8 +1,10 @@
 import { requireIdentity } from "../../../../../cursor/identity";
 import { PurposeGateError } from "@/lib/purpose";
+import { SearchKeyError } from "@/lib/search";
 import { TagUpdateError, updateThreadTags } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 
 const privateJson = { "cache-control": "private, no-store" };
 
@@ -41,7 +43,7 @@ export async function PATCH(
         { status: error.code === "missing" ? 404 : 400, headers: privateJson },
       );
     }
-    if (error instanceof PurposeGateError) {
+    if (error instanceof PurposeGateError || error instanceof SearchKeyError) {
       return Response.json(
         { error: `Tags were not changed. ${error.message}` },
         { status: 503, headers: privateJson },

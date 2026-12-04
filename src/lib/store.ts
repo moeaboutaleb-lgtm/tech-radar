@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
+import { sweepTags } from "./collect";
 import { sql } from "./db";
-import { embedTexts } from "./embeddings";
-import { fetchLiveArticles, matchAndRank } from "./ingestion";
+import { matchAndRank } from "./ingestion";
 import { createSqlPurposeCache } from "./purpose-db";
 import { gateCandidates, selectAdmitted, type GateDocument } from "./purpose-gate";
 import {
@@ -10,10 +10,12 @@ import {
   hostFromUrl,
   isPurposeBypassHost,
 } from "./purpose";
-import { RERANK_CALLS_PER_REQUEST, rerankWithVoyage, voyageConfigured } from "./rerank";
-import { CURATED_SOURCES } from "./sources";
+import { rerankWithVoyage, voyageConfigured } from "./rerank";
+import { DROP_VENDOR_CHANGELOGS } from "./search-config";
+import { SearchKeyError } from "./search";
+import { ALL_SOURCES } from "./sources";
 import { normalizeTags } from "./tags";
-import type { ArticleItem, FeedItem, RefreshInfo, Thread } from "./types";
+import type { ArticleItem, FeedItem, RefreshInfo, SourceKind, Thread } from "./types";
 
 const SEED_THREAD_NAME = "AI & Context";
 const SEED_TAGS = ["ai", "llm", "semantic layer", "context engineering"];
@@ -43,7 +45,10 @@ async function withRefresh(
 }
 
 export async function ensureSources(): Promise<void> {
-  for (const source of CURATED_SOURCES) {
+  await sql(`update sources set active = false where not (id = any($1::text[]))`, [
+    ALL_SOURCES.map((source) => source.id),
+  ]);
+  for (const source of ALL_SOURCES) {
     await sql(
       `insert into sources (id, name, feed_url, kind, authority_score, active)
        values ($1, $2, $3, $4, $5, true)
@@ -187,7 +192,27 @@ export function isStale(info: RefreshInfo): boolean {
   return Date.now() - new Date(info.last_refreshed_at).getTime() > STALE_MS;
 }
 
-async function rankPool(items: ArticleItem[], note: string): Promise<RefreshInfo> {
+function gateDocument(item: ArticleItem): GateDocument {
+  const source = sourceFor(item);
+  return {
+    itemId: item.id,
+    url: item.url,
+    title: item.title,
+    summary: item.summary,
+    sourceName: source.name,
+    host: hostFromUrl(item.url),
+    kind: source.kind,
+  };
+}
+
+/** A thread's candidates are the posts its own tags' searches found. */
+function candidatesFor(items: ArticleItem[], tags: string[]): ArticleItem[] {
+  const wanted = new Set(tags);
+  return items.filter((item) => item.tags?.some((tag) => wanted.has(tag)));
+}
+
+async function rankPool(note: string): Promise<RefreshInfo> {
+  const items = liveOnly(await loadRecentItems());
   const threads = await sql<{ id: string }>(`select id from threads`);
   const perThread: Array<{
     id: string;
@@ -201,23 +226,12 @@ async function rankPool(items: ArticleItem[], note: string): Promise<RefreshInfo
         [thread.id],
       )
     ).map((t) => t.tag);
-    const ranked = await matchAndRank(items, tags);
+    const ranked = await matchAndRank(candidatesFor(items, tags), tags);
     perThread.push({ id: thread.id, ranked });
     for (const row of ranked) candidateById.set(row.item.id, row.item);
   }
 
-  const docs: GateDocument[] = [...candidateById.values()].map((item) => {
-    const source = sourceFor(item.source_id);
-    return {
-      itemId: item.id,
-      url: item.url,
-      title: item.title,
-      summary: item.summary,
-      sourceName: source.name,
-      host: hostFromUrl(item.url),
-      kind: source.kind,
-    };
-  });
+  const docs = [...candidateById.values()].map(gateDocument);
   const cache = createSqlPurposeCache();
   const already = await selectAdmitted(docs, cache, PURPOSE_CUTOFF);
   await writeThreadRankings(perThread, already);
@@ -228,7 +242,6 @@ async function rankPool(items: ArticleItem[], note: string): Promise<RefreshInfo
       cache,
       cutoff: PURPOSE_CUTOFF,
       voyageConfigured: voyageConfigured(),
-      maxRerankCalls: RERANK_CALLS_PER_REQUEST,
     });
     const keepIds = new Set(
       decisions
@@ -259,64 +272,46 @@ async function rankPool(items: ArticleItem[], note: string): Promise<RefreshInfo
   }
 }
 
+/** The refresh stops before any search. Thread rankings are not touched. */
+async function keepCurrentFeed(error: SearchKeyError): Promise<RefreshInfo> {
+  const current = await getRefreshInfo();
+  const gate = current.note.match(/Purpose gate kept \d+ of \d+ candidates\./)?.[0] ?? "";
+  const info: RefreshInfo = {
+    last_refreshed_at: new Date().toISOString(),
+    using_sample: false,
+    item_count: current.item_count,
+    note: `${error.message} The current feed stays. ${gate}`.trim(),
+  };
+  await saveRefresh(info);
+  return info;
+}
+
+async function allThreadTags(): Promise<string[]> {
+  const rows = await sql<{ tag: string }>(`select distinct tag from thread_tags`);
+  return rows.map((row) => row.tag);
+}
+
+/**
+ * Search the feed tags, then rank and gate. Without force, only tags not
+ * searched in the last day are searched; force searches every tag again.
+ */
 export async function refreshAll(force = false): Promise<RefreshInfo> {
   return withRefresh(force, async () => {
     await ensureSources();
     await pruneOldItems();
-    const ingest = await fetchLiveArticles();
-    let items = liveOnly(ingest.items);
-    if (items.some((item) => !item.embedding)) {
-      const { vectors } = await embedTexts(
-        items.map((item) => `${item.title}\n${item.summary}`),
-      );
-      items = items.map((item, index) => ({
-        ...item,
-        embedding: item.embedding ?? vectors[index] ?? null,
-      }));
+    let note: string;
+    try {
+      note = await sweepTags(await allThreadTags(), { force });
+    } catch (error) {
+      if (error instanceof SearchKeyError) return keepCurrentFeed(error);
+      throw error;
     }
-    await upsertItems(items);
-    return rankPool(items, ingest.note);
+    return rankPool(note);
   });
 }
 
-async function scoreStoredPool(): Promise<RefreshInfo> {
-  return withRefresh(true, async () => {
-    const items = liveOnly(await loadRecentItems());
-    if (items.length === 0) {
-      const info: RefreshInfo = {
-        last_refreshed_at: new Date().toISOString(),
-        using_sample: false,
-        item_count: 0,
-        note: "No live posts collected. Purpose gate kept 0 of 0 candidates.",
-      };
-      await saveRefresh(info);
-      return info;
-    }
-    return rankPool(items, "Continuing the purpose gate on collected posts.");
-  });
-}
-
-/** Score until the gate finishes or the unpaid Voyage pace needs another visit. */
-export async function settleGate(): Promise<RefreshInfo> {
-  const current = await getRefreshInfo();
-  if (gateSettled(current) && !isStale(current)) return current;
-  let info = await refreshAll(true);
-  let passes = 0;
-  while (!gateSettled(info) && info.note.includes("still need a score") && passes < 6) {
-    passes += 1;
-    info = await scoreStoredPool();
-  }
-  return info;
-}
-
-export async function ensureFreshCache(options?: {
-  backgroundIfStale?: boolean;
-}): Promise<RefreshInfo> {
-  if (options?.backgroundIfStale === false) {
-    const info = await getRefreshInfo();
-    if (gateSettled(info) && !isStale(info)) return info;
-  }
-  return settleGate();
+export function needsRefresh(info: RefreshInfo): boolean {
+  return !gateSettled(info) || isStale(info);
 }
 
 export async function getFeed(args: {
@@ -327,7 +322,6 @@ export async function getFeed(args: {
   const thread = await getThread(args.ownerSub, args.threadId);
   if (!thread) return null;
 
-  await ensureFreshCache({ backgroundIfStale: true });
   const refresh = await getRefreshInfo();
 
   const limit = args.mode === "top" ? TOP_CAP : 200;
@@ -355,7 +349,8 @@ export async function getFeed(args: {
     `select
        i.id, i.url, i.title, i.summary, i.image_url,
        i.published_at::text as published_at,
-       s.name as source_name, s.kind as source_kind, s.authority_score,
+       coalesce(i.publisher, s.name) as source_name,
+       coalesce(i.kind, s.kind) as source_kind, s.authority_score,
        i.engagement_score, ti.fit_score, ti.rank_score, ti.matched_tags,
        ti.keyword_score, ti.semantic_score, i.is_vendor
      from thread_items ti
@@ -363,10 +358,10 @@ export async function getFeed(args: {
      join sources s on s.id = i.source_id
      where ti.thread_id = $1
        and i.published_at >= $3::timestamptz
-       and i.vendor_penalty < 1
+       and ($4::boolean = false or i.vendor_penalty < 1)
      order by ti.rank_score desc, i.published_at desc
      limit $2`,
-    [args.threadId, limit, cutoff],
+    [args.threadId, limit, cutoff, DROP_VENDOR_CHANGELOGS],
   );
 
   return {
@@ -417,12 +412,12 @@ function mapFeedRows(
   }));
 }
 
-function sourceFor(sourceId: string): { name: string; kind: string } {
-  if (sourceId === "src-yt-search") {
-    return { name: "YouTube search", kind: "youtube" };
-  }
-  const source = CURATED_SOURCES.find((candidate) => candidate.id === sourceId);
-  return { name: source?.name ?? "Unknown", kind: source?.kind ?? "news" };
+function sourceFor(item: ArticleItem): { name: string; kind: SourceKind } {
+  const source = ALL_SOURCES.find((candidate) => candidate.id === item.source_id);
+  return {
+    name: item.publisher || source?.name || "Unknown",
+    kind: item.kind ?? source?.kind ?? "news",
+  };
 }
 
 function purposeAbortNote(error: PurposeGateError): string {
@@ -433,43 +428,6 @@ function purposeAbortNote(error: PurposeGateError): string {
     return "Purpose gate left live items out. The positive-slice cutoff is not set.";
   }
   return `Purpose gate left live items out. ${error.message}`;
-}
-
-async function upsertItems(items: ArticleItem[]): Promise<void> {
-  for (const item of items) {
-    await sql(
-      `insert into items (
-         id, source_id, url, title, summary, image_url, published_at,
-         engagement_score, is_vendor, vendor_penalty, content_hash, embedding
-       ) values (
-         $1,$2,$3,$4,$5,$6,$7::timestamptz,$8,$9,$10,$11,$12::jsonb
-       )
-       on conflict (url) do update set
-         title = excluded.title,
-         summary = excluded.summary,
-         image_url = coalesce(excluded.image_url, items.image_url),
-         published_at = excluded.published_at,
-         engagement_score = excluded.engagement_score,
-         is_vendor = excluded.is_vendor,
-         vendor_penalty = excluded.vendor_penalty,
-         content_hash = excluded.content_hash,
-         embedding = excluded.embedding`,
-      [
-        item.id,
-        item.source_id,
-        item.url,
-        item.title,
-        item.summary,
-        item.image_url,
-        item.published_at,
-        item.engagement_score,
-        item.is_vendor,
-        item.vendor_penalty,
-        item.content_hash,
-        item.embedding ? JSON.stringify(item.embedding) : null,
-      ],
-    );
-  }
 }
 
 async function writeThreadRankings(
@@ -564,12 +522,18 @@ async function loadRecentItems(): Promise<ArticleItem[]> {
     vendor_penalty: number;
     content_hash: string;
     embedding: unknown;
+    publisher: string | null;
+    kind: SourceKind | null;
+    tags: string[] | null;
   }>(
-    `select id, source_id, url, title, summary, image_url,
-            published_at::text as published_at, engagement_score, is_vendor,
-            vendor_penalty, content_hash, embedding
-     from items
-     where published_at >= $1::timestamptz`,
+    `select i.id, i.source_id, i.url, i.title, i.summary, i.image_url,
+            i.published_at::text as published_at, i.engagement_score, i.is_vendor,
+            i.vendor_penalty, i.content_hash, i.embedding, i.publisher, i.kind,
+            array_remove(array_agg(t.tag), null) as tags
+     from items i
+     left join item_tags t on t.item_id = i.id
+     where i.published_at >= $1::timestamptz
+     group by i.id`,
     [cutoff],
   );
   return rows.map((row) => ({
@@ -586,6 +550,9 @@ async function loadRecentItems(): Promise<ArticleItem[]> {
     vendor_penalty: Number(row.vendor_penalty),
     content_hash: row.content_hash,
     embedding: asEmbedding(row.embedding),
+    publisher: row.publisher,
+    kind: row.kind,
+    tags: row.tags ?? [],
   }));
 }
 
@@ -614,7 +581,10 @@ async function replaceTags(threadId: string, tags: string[]): Promise<void> {
 
 /**
  * Replace tags on a thread that already exists. The thread row stays.
- * Rankings are rewritten only after the purpose gate scores the new match.
+ * A tag not searched in the last day is searched first (a new tag gets the
+ * 30-day backfill). Rankings are rewritten only after the purpose gate
+ * scores the new match. A missing search key or a gate failure throws and
+ * leaves the tags unchanged.
  */
 export async function updateThreadTags(
   ownerSub: string,
@@ -633,30 +603,22 @@ export async function updateThreadTags(
     );
   }
 
-  const items = await loadRecentItems();
+  await ensureSources();
+  await sweepTags(tags, { force: false });
+  const candidates = candidatesFor(liveOnly(await loadRecentItems()), tags);
   let ranked: Awaited<ReturnType<typeof matchAndRank>> = [];
   let keepIds = new Set<string>();
-  if (items.length > 0) {
-    ranked = await matchAndRank(items, tags);
-    const docs: GateDocument[] = ranked.map((row) => {
-      const source = sourceFor(row.item.source_id);
-      return {
-        itemId: row.item.id,
-        url: row.item.url,
-        title: row.item.title,
-        summary: row.item.summary,
-        sourceName: source.name,
-        host: hostFromUrl(row.item.url),
-        kind: source.kind,
-      };
-    });
-    const decisions = await gateCandidates(docs, {
-      rerank: rerankWithVoyage,
-      cache: createSqlPurposeCache(),
-      cutoff: PURPOSE_CUTOFF,
-      voyageConfigured: voyageConfigured(),
-      maxRerankCalls: RERANK_CALLS_PER_REQUEST,
-    });
+  if (candidates.length > 0) {
+    ranked = await matchAndRank(candidates, tags);
+    const decisions = await gateCandidates(
+      ranked.map((row) => gateDocument(row.item)),
+      {
+        rerank: rerankWithVoyage,
+        cache: createSqlPurposeCache(),
+        cutoff: PURPOSE_CUTOFF,
+        voyageConfigured: voyageConfigured(),
+      },
+    );
     keepIds = new Set(
       decisions
         .filter((decision) => decision.keep && decision.via !== "bypass")
@@ -698,7 +660,8 @@ export async function radarSnapshot(ownerSub: string): Promise<{
     source: string;
     published_at: string;
   }>(
-    `select i.id, i.title, s.name as source, i.published_at::text as published_at
+    `select i.id, i.title, coalesce(i.publisher, s.name) as source,
+            i.published_at::text as published_at
      from thread_items ti
      join threads t on t.id = ti.thread_id
      join items i on i.id = ti.item_id

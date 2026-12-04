@@ -22,6 +22,10 @@ export type ArticleItem = {
   vendor_penalty: number;
   content_hash: string;
   embedding: number[] | null;
+  publisher?: string | null;
+  kind?: SourceKind | null;
+  /** Feed tags whose search found this post. */
+  tags?: string[];
 };
 
 export type Thread = {

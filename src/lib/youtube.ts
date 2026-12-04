@@ -1,110 +1,100 @@
-import { createHash } from "node:crypto";
-import type { ArticleItem } from "./types";
+import {
+  type FetchLike,
+  type SearchHit,
+  SearchProviderError,
+  parsePublished,
+  readSearchKey,
+  youtubeThumb,
+} from "./search";
+import { plainText } from "./text";
 
-export function youtubeConfigured(): boolean {
-  return Boolean(process.env.YOUTUBE_API_KEY?.trim());
-}
+const ENDPOINT = "https://www.googleapis.com/youtube/v3/search";
+const PAGE_SIZE = 50;
 
-export function youtubeThumb(videoId: string): string {
-  return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-}
-
-export function extractYoutubeId(url: string): string | null {
-  try {
-    const u = new URL(url);
-    if (u.hostname.includes("youtu.be")) {
-      return u.pathname.replace(/^\//, "").split("/")[0] || null;
-    }
-    if (u.searchParams.get("v")) return u.searchParams.get("v");
-    const parts = u.pathname.split("/").filter(Boolean);
-    const shortIdx = parts.indexOf("shorts");
-    if (shortIdx >= 0 && parts[shortIdx + 1]) return parts[shortIdx + 1]!;
-    const embedIdx = parts.indexOf("embed");
-    if (embedIdx >= 0 && parts[embedIdx + 1]) return parts[embedIdx + 1]!;
-  } catch {
-    return null;
-  }
-  return null;
-}
-
-/**
- * Optional enrichment: search recent videos by tag query when YOUTUBE_API_KEY is set.
- */
-export async function fetchYoutubeSearchItems(
-  tags: string[],
-): Promise<ArticleItem[]> {
-  const key = process.env.YOUTUBE_API_KEY?.trim();
-  if (!key) return [];
-
-  const query = tags.slice(0, 4).join(" OR ");
-  const publishedAfter = new Date(
-    Date.now() - 30 * 86_400_000,
-  ).toISOString();
-  const url = new URL("https://www.googleapis.com/youtube/v3/search");
-  url.searchParams.set("part", "snippet");
-  url.searchParams.set("type", "video");
-  url.searchParams.set("maxResults", "25");
-  url.searchParams.set("order", "relevance");
-  url.searchParams.set("safeSearch", "strict");
-  url.searchParams.set("q", query);
-  url.searchParams.set("publishedAfter", publishedAfter);
-  url.searchParams.set("key", key);
-
-  try {
-    const res = await fetch(url, {
-      headers: { accept: "application/json" },
-      signal: AbortSignal.timeout(12_000),
-    });
-    if (!res.ok) return [];
-    const data = (await res.json()) as {
-      items?: Array<{
-        id?: { videoId?: string };
-        snippet?: {
-          title?: string;
-          description?: string;
-          publishedAt?: string;
-          channelTitle?: string;
-          thumbnails?: {
-            high?: { url?: string };
-            medium?: { url?: string };
-            default?: { url?: string };
-          };
-        };
-      }>;
+type YoutubeBody = {
+  nextPageToken?: string;
+  items?: Array<{
+    id?: { videoId?: string };
+    snippet?: {
+      title?: string;
+      description?: string;
+      publishedAt?: string;
+      channelTitle?: string;
+      thumbnails?: {
+        high?: { url?: string };
+        medium?: { url?: string };
+        default?: { url?: string };
+      };
     };
+  }>;
+  error?: { errors?: Array<{ reason?: string }> };
+};
 
-    const out: ArticleItem[] = [];
-    for (const item of data.items ?? []) {
+/** YouTube Data API search.list for one tag. Each page is one call against the daily search quota. */
+export async function searchYoutube(args: {
+  query: string;
+  publishedAfter: Date;
+  pages: number;
+  fetchImpl?: FetchLike;
+}): Promise<SearchHit[]> {
+  const pages = Math.max(0, Math.floor(args.pages));
+  if (pages === 0) return [];
+  const key = readSearchKey("YOUTUBE_API_KEY");
+  const fetchImpl = args.fetchImpl ?? fetch;
+  const hits: SearchHit[] = [];
+  let pageToken: string | undefined;
+  for (let page = 0; page < pages; page += 1) {
+    const url = new URL(ENDPOINT);
+    url.searchParams.set("part", "snippet");
+    url.searchParams.set("type", "video");
+    url.searchParams.set("maxResults", String(PAGE_SIZE));
+    url.searchParams.set("order", "relevance");
+    url.searchParams.set("safeSearch", "strict");
+    url.searchParams.set("q", args.query);
+    url.searchParams.set("publishedAfter", args.publishedAfter.toISOString());
+    if (pageToken) url.searchParams.set("pageToken", pageToken);
+    url.searchParams.set("key", key);
+
+    let response: Response;
+    try {
+      response = await fetchImpl(url.toString(), {
+        headers: { accept: "application/json" },
+        signal: AbortSignal.timeout(15_000),
+      });
+    } catch {
+      throw new SearchProviderError("YouTube Data API could not be reached.");
+    }
+    const body = (await response.json().catch(() => null)) as YoutubeBody | null;
+    if (!response.ok) {
+      const reason = body?.error?.errors?.[0]?.reason;
+      throw new SearchProviderError(
+        `YouTube Data API returned HTTP ${response.status}${reason ? ` (${reason})` : ""}.`,
+      );
+    }
+    if (!body) throw new SearchProviderError("YouTube Data API returned malformed JSON.");
+
+    for (const item of body.items ?? []) {
       const videoId = item.id?.videoId;
-      const sn = item.snippet;
-      if (!videoId || !sn?.title || !sn.publishedAt) continue;
-      const link = `https://www.youtube.com/watch?v=${videoId}`;
-      const content_hash = createHash("sha256")
-        .update(`${link}|${sn.title}`)
-        .digest("hex")
-        .slice(0, 24);
-      const thumb =
-        sn.thumbnails?.high?.url ||
-        sn.thumbnails?.medium?.url ||
-        sn.thumbnails?.default?.url ||
-        youtubeThumb(videoId);
-      out.push({
-        id: `item-${content_hash}`,
-        source_id: "src-yt-search",
-        url: link,
-        title: sn.title,
-        summary: (sn.description || sn.channelTitle || "").slice(0, 500),
-        image_url: thumb,
-        published_at: new Date(sn.publishedAt).toISOString(),
-        engagement_score: null,
-        is_vendor: false,
-        vendor_penalty: 0,
-        content_hash,
-        embedding: null,
+      const snippet = item.snippet;
+      const title = plainText(snippet?.title ?? "");
+      if (!videoId || !title) continue;
+      hits.push({
+        provider: "youtube",
+        url: `https://www.youtube.com/watch?v=${videoId}`,
+        title,
+        summary: plainText(snippet?.description ?? "").slice(0, 500),
+        image_url:
+          snippet?.thumbnails?.high?.url ||
+          snippet?.thumbnails?.medium?.url ||
+          snippet?.thumbnails?.default?.url ||
+          youtubeThumb(videoId),
+        published_at: parsePublished(snippet?.publishedAt),
+        publisher: plainText(snippet?.channelTitle ?? "") || "YouTube",
+        kind: "youtube",
       });
     }
-    return out;
-  } catch {
-    return [];
+    pageToken = body.nextPageToken;
+    if (!pageToken) break;
   }
+  return hits;
 }
