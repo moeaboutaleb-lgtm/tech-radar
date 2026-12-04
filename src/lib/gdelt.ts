@@ -1,4 +1,4 @@
-import { GDELT_MAX_RECORDS, GDELT_SOURCE_LANG, GDELT_SPACING_MS } from "./search-config";
+import { GDELT_MAX_RECORDS, GDELT_SPACING_MS } from "./search-config";
 import {
   type FetchLike,
   type SearchHit,
@@ -48,9 +48,9 @@ export function parseGdeltSeen(value: string | undefined): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+/** No language filter: GDELT searches news in every language it monitors. */
 export function gdeltQuery(tag: string): string {
-  const term = /\s/.test(tag) ? `"${tag.replace(/"/g, "")}"` : tag;
-  return GDELT_SOURCE_LANG ? `${term} sourcelang:${GDELT_SOURCE_LANG}` : term;
+  return /\s/.test(tag) ? `"${tag.replace(/"/g, "")}"` : tag;
 }
 
 /**

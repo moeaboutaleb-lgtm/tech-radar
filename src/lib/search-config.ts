@@ -27,8 +27,6 @@ export const BRAVE_CONCURRENCY = 8;
 /** GDELT asks for at most one request every 5 seconds. */
 export const GDELT_SPACING_MS = 5_500;
 export const GDELT_MAX_RECORDS = 250;
-/** GDELT searches every language by default; Brave defaults to English. */
-export const GDELT_SOURCE_LANG = "english";
 
 /** A separate Brave web query per tag, limited to public LinkedIn posts. */
 export const LINKEDIN_QUERY = true;

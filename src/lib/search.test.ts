@@ -258,8 +258,8 @@ test("YouTube quota errors are recognized and never carry the key", async () => 
 });
 
 test("GDELT queries quote phrases, use the window, and parse articles", async () => {
-  assert.equal(gdeltQuery("semantic layer"), '"semantic layer" sourcelang:english');
-  assert.equal(gdeltQuery("llm"), "llm sourcelang:english");
+  assert.equal(gdeltQuery("semantic layer"), '"semantic layer"');
+  assert.equal(gdeltQuery("llm"), "llm");
   assert.equal(gdeltTime(new Date("2026-12-03T05:06:07Z")), "20261203050607");
   assert.equal(parseGdeltSeen("20261203T154500Z"), "2026-12-03T15:45:00.000Z");
   assert.equal(parseGdeltSeen("bad"), null);
