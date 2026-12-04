@@ -8,9 +8,10 @@ import { loadBotStatus } from "@/lib/bots";
 import { formatMoney } from "@/lib/money";
 import { plainText } from "@/lib/text";
 import { loadSpend } from "@/lib/spend";
-import { feedHasLivePosts, getRefreshInfo, radarSnapshot } from "@/lib/store";
+import { ensureSeedThread, gateSettled, radarSnapshot, settleGate } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 
 function moneyFact(cents: number | null): string {
   return cents == null ? "—" : formatMoney(cents);
@@ -20,13 +21,14 @@ export default async function HomePage() {
   const identity = await getIdentity(await headers());
   const ownerSub = identity.verified ? identity.sub : "anonymous-local";
   const signedIn = identity.verified;
-  const [radar, spend, bots, refresh] = await Promise.all([
+  await ensureSeedThread(ownerSub);
+  const refresh = await settleGate();
+  const [radar, spend, bots] = await Promise.all([
     radarSnapshot(ownerSub),
     signedIn ? loadSpend() : Promise.resolve(null),
     signedIn ? loadBotStatus() : Promise.resolve(null),
-    getRefreshInfo(),
   ]);
-  const sampleFeed = !feedHasLivePosts(refresh);
+  const settled = gateSettled(refresh);
   const cursor = spend?.cursor;
   const api = spend?.api;
   const botStatus = bots ?? {
@@ -55,7 +57,7 @@ export default async function HomePage() {
             <span className="fact-k">On the radar</span>
             <span className="fact-n">{radar.posts}</span>
             <span className="fact-s">
-              {sampleFeed ? "Sample until live posts pass the gate" : radar.posts === 1 ? "live post" : "live posts"}
+              {settled ? (radar.posts === 1 ? "live post" : "live posts") : "Scoring live posts"}
             </span>
           </Link>
           <a className="fact" href="#cursor">
@@ -89,9 +91,9 @@ export default async function HomePage() {
               <p className="kicker">01</p>
               <h2>Tech Radar</h2>
               <p className="dek">
-                {sampleFeed
-                  ? "Sample posts stay on the radar page until Voyage scores the live ones. "
-                  : "Live posts, opened on their own page. "}
+                {settled
+                  ? "Live posts, opened on their own page. "
+                  : "Posts appear after Voyage rerank-3 admits them. "}
                 {radar.threads.map((thread) => thread.name).join(" · ") || "No threads yet."}
               </p>
             </div>
@@ -99,7 +101,7 @@ export default async function HomePage() {
           <div className="live-list">
             {radar.latest.length === 0 ? (
               <p className="empty">
-                {sampleFeed ? "No posts in the window yet." : "No live posts in the window yet."}
+                {settled ? "No live posts in the window yet." : "Scoring live posts."}
               </p>
             ) : (
               radar.latest.map((post) => (

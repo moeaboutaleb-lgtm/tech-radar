@@ -4,7 +4,6 @@ import { embedTexts, embeddingsConfigured } from "./embeddings";
 import { fetchLinkedInPosts } from "./linkedin";
 import { hybridMatch } from "./matching";
 import { computeRankScore, crossCoverageScore } from "./ranking";
-import { buildSampleItems, buildSampleLinkedInItems, buildSampleYoutubeItems } from "./sample-data";
 import { CURATED_SOURCES, RSS_SOURCES } from "./sources";
 import type { ArticleItem } from "./types";
 import { shouldHardExclude, vendorSignal } from "./vendor";
@@ -124,10 +123,9 @@ export async function fetchLiveArticles(): Promise<IngestResult> {
     collected.push(...ytSearch);
     notes.push(`YouTube API search added ${ytSearch.length} videos.`);
   } else {
-    notes.push("YOUTUBE_API_KEY unset — using channel Atom feeds + sample videos if needed.");
+    notes.push("YOUTUBE_API_KEY unset — using channel Atom feeds.");
   }
 
-  // LinkedIn API (or empty → samples later)
   const linkedIn = await fetchLinkedInPosts();
   collected.push(...linkedIn.items);
   notes.push(linkedIn.note);
@@ -138,38 +136,20 @@ export async function fetchLiveArticles(): Promise<IngestResult> {
     const prev = byUrl.get(item.url);
     if (!prev || prev.published_at < item.published_at) byUrl.set(item.url, item);
   }
-  let items = [...byUrl.values()];
+  let items = [...byUrl.values()].filter((item) => {
+    try {
+      const host = new URL(item.url).hostname.toLowerCase();
+      return host !== "example.com" && !host.endsWith(".example.com");
+    } catch {
+      return false;
+    }
+  });
 
-  const hasYoutube = items.some((i) =>
-    CURATED_SOURCES.find((s) => s.id === i.source_id)?.kind === "youtube" ||
-    i.source_id === "src-yt-search" ||
-    i.url.includes("youtube.com") ||
-    i.url.includes("youtu.be"),
-  );
-  const hasLinkedIn = items.some(
-    (i) =>
-      i.source_id === "src-linkedin-radar" || i.url.includes("linkedin.com"),
-  );
-
-  let usingPartialSample = false;
-  if (!hasYoutube) {
-    items.push(...buildSampleYoutubeItems());
-    usingPartialSample = true;
-  }
-  if (!hasLinkedIn) {
-    items.push(...buildSampleLinkedInItems());
-    usingPartialSample = true;
-  }
-
-  if (items.length < 5) {
-    const sample = buildSampleItems();
+  if (items.length === 0) {
     return {
-      items: sample,
-      usingSample: true,
-      note:
-        feedFailures > 0
-          ? `Live sources returned too few items (${items.length}); showing labeled sample data. ${notes.join(" ")}`
-          : `Live sources unavailable; showing labeled sample data. ${notes.join(" ")}`,
+      items: [],
+      usingSample: false,
+      note: `No live items in the last 30 days (${feedFailures} feed errors). ${notes.join(" ")}`.trim(),
       embeddingMode: "none",
     };
   }
@@ -190,20 +170,14 @@ export async function fetchLiveArticles(): Promise<IngestResult> {
     embedding: vectors[idx] ?? null,
   }));
 
-  // usingSample means the UI should show the sample banner (partial OK).
-  const usingSample = usingPartialSample;
-
   return {
     items,
-    usingSample,
+    usingSample: false,
     note: [
       embeddingsConfigured()
-        ? `Ingested ${items.length} items with OpenAI embeddings (${feedFailures} feed errors).`
-        : `Ingested ${items.length} items with local hybrid matching (${feedFailures} feed errors). OPENAI_API_KEY unset.`,
+        ? `Ingested ${items.length} live items with OpenAI embeddings (${feedFailures} feed errors).`
+        : `Ingested ${items.length} live items with local hybrid matching (${feedFailures} feed errors). OPENAI_API_KEY unset.`,
       ...notes,
-      usingPartialSample
-        ? "Some source types fell back to labeled sample items."
-        : "",
     ]
       .filter(Boolean)
       .join(" "),

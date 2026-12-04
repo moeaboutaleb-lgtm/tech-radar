@@ -2,7 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { Suspense } from "react";
 import { getIdentity } from "../../cursor/identity";
-import { feedHasLivePosts, getFeed, listThreads } from "@/lib/store";
+import { feedHasLivePosts, gateSettled, getFeed, listThreads } from "@/lib/store";
 import { FeedCard } from "./FeedCard";
 import { ModeToggle } from "./ModeToggle";
 import { RefreshButton } from "./RefreshButton";
@@ -43,8 +43,10 @@ export async function ThreadView({
         <h1 className="thread-title">{feed.thread.name}</h1>
         <p className="dek">
           {feedHasLivePosts(feed.refresh)
-            ? "Live posts from news, blogs, YouTube, and LinkedIn. The purpose gate keeps a post when Voyage rerank-3 scores it at or above the cutoff."
-            : "Sample posts are holding this page until Voyage rerank-3 finishes scoring the live ones."}
+            ? "Live posts from news, blogs, and YouTube. A post stays when Voyage rerank-3 scores it at or above the cutoff."
+            : gateSettled(feed.refresh)
+              ? "No posts scored at or above the purpose cutoff."
+              : "Voyage rerank-3 is scoring this thread. Nothing is shown until it passes the cutoff."}
         </p>
         <nav className="thread-switch" aria-label="Threads">
           {threads.map((thread) => (

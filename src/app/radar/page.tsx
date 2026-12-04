@@ -4,6 +4,7 @@ import { getIdentity } from "../../../cursor/identity";
 import { listThreads } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 
 type PageProps = {
   searchParams: Promise<{ thread?: string; view?: string }>;
